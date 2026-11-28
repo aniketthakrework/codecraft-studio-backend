@@ -3,16 +3,38 @@
 Spring Boot API for CodeCraft Studio, the local video-production tool behind **Algo Craft by Aniket**.
 See [PLAN.md](PLAN.md) for the full roadmap.
 
-## Status: Milestone 1 (Foundation) — backend
+## Status
+
+Milestone 1 (Foundation) complete; Milestone 2 (AI content engine) in progress — background jobs and the AI
+provider layer are done.
 
 | Area      | Endpoints                                                                                                    |
 |-----------|--------------------------------------------------------------------------------------------------------------|
 | Channels  | `POST/GET /api/v1/channels`, `GET/PUT /api/v1/channels/{id}`                                                 |
 | Projects  | `POST/GET /api/v1/projects` (filters: `status`, `channelId`, paging), `GET/PUT/DELETE /api/v1/projects/{id}` |
 | Dashboard | `GET /api/v1/dashboard` — counts by lifecycle bucket + 5 most recent projects                                |
+| Jobs      | `GET /api/v1/jobs` (filters: `projectId`, `status`), `GET /api/v1/jobs/{id}`, `POST …/{id}/cancel`, `POST …/{id}/retry` |
+| AI        | `POST /api/v1/ai/health-check` (queues a test job), `GET /api/v1/ai/usage` (month spend vs budget)          |
 | Ops       | `GET /actuator/health`, Swagger UI at `/swagger-ui.html`                                                     |
 
 The channel *Algo Craft by Aniket* is seeded by migration `V2`.
+
+## AI providers
+
+By default the app uses an offline **fake** provider that returns canned JSON from `src/main/resources/fake-ai/` —
+no key, no cost. To use OpenAI, set in `.env` / your run configuration:
+
+```
+AI_TEXT_PROVIDER=openai
+OPENAI_API_KEY=sk-...
+OPENAI_MODEL=<model id>
+OPENAI_INPUT_PRICE_PER_MILLION=<USD per 1M input tokens for that model>
+OPENAI_OUTPUT_PRICE_PER_MILLION=<USD per 1M output tokens>
+AI_MONTHLY_BUDGET_INR=2000
+```
+
+Then `POST /api/v1/ai/health-check` and poll the returned job to confirm the setup. Every call is recorded with
+token counts and estimated cost; once the month's spend reaches the budget, new AI jobs fail with a clear message.
 
 ## Prerequisites
 

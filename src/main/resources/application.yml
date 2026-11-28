@@ -48,3 +48,24 @@ codecraft:
     resolution-height: 1080
     frame-rate: 30
     target-duration-seconds: 540
+  jobs:
+    worker-enabled: true
+    concurrency: 2
+    poll-interval: 2s
+    default-max-attempts: 3
+    retry-backoff: 30s
+  ai:
+    # fake = canned offline responses (no key, no cost); openai = real calls
+    text-provider: ${AI_TEXT_PROVIDER:fake}
+    budget:
+      monthly-limit-inr: ${AI_MONTHLY_BUDGET_INR:2000}
+      usd-to-inr-rate: ${USD_TO_INR_RATE:85}
+    openai:
+      api-key: ${OPENAI_API_KEY:}
+      base-url: https://api.openai.com/v1
+      model: ${OPENAI_MODEL:}
+      # USD per 1M tokens for OPENAI_MODEL — copy from https://openai.com/api/pricing
+      input-price-per-million-usd: ${OPENAI_INPUT_PRICE_PER_MILLION:}
+      output-price-per-million-usd: ${OPENAI_OUTPUT_PRICE_PER_MILLION:}
+      max-output-tokens: 8000
+      timeout: 120s

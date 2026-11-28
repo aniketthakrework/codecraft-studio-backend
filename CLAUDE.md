@@ -28,7 +28,12 @@ docker compose up -d            # start PostgreSQL
 - `dto.request` / `dto.response` — API records; `PageResponse` is the pagination shape
 - `exception` — `ResourceNotFoundException` (404), `ConflictException` (409); `GlobalExceptionHandler` returns RFC 9457
   `ProblemDetail`
-- `config` — `CodecraftProperties` (`codecraft.*`), CORS, OpenAPI, workspace initializer
+- `config` — `CodecraftProperties` (`codecraft.*`), `JobProperties` (`codecraft.jobs.*`), `AiProperties`
+  (`codecraft.ai.*`), `AiConfig` (selects the text provider), CORS, OpenAPI, workspace initializer
+- `service.job` — background jobs: `WorkflowJobService` (enqueue/cancel/retry), `JobWorker` (polls + bounded pool),
+  `JobHandler` implementations (one per `JobType`); `repository.JobStore` does SQL claiming (`SKIP LOCKED`)
+- `service.ai` — `AiTextService` (the only entry point for AI text), `TextGenerationProvider` (`OpenAi…`, `Fake…`),
+  `PromptTemplateService` (`{{var}}` templates from `prompt_templates`), `AiUsageService` (usage + monthly budget)
 - New features (research, script, scene, ai, video, export, workflow) add classes to these layers.
   When a layer grows large, group it with a nested feature package (e.g. `service.ai`, `model.script`).
 - Tests mirror the main package structure.
@@ -43,6 +48,21 @@ docker compose up -d            # start PostgreSQL
 - Spring Boot 4 / Spring Data 4 package moves: `PropertyReferenceException` → `org.springframework.data.core`;
   `@WebMvcTest` → `org.springframework.boot.webmvc.test.autoconfigure`; use `@MockitoBean`.
 - Long-running work (AI generation, rendering) must return a job id — never block a request thread.
+
+## Background jobs and AI
+
+- Adding a job: new `JobType` value + a `@Component` `JobHandler`; the endpoint calls
+  `WorkflowJobService.enqueue(...)` and returns `202 Accepted` with the job (pass an idempotency key for
+  user-triggered generation). Handlers must be safe to re-run; report progress via `JobContext.progress`.
+- Throw `NonRetryableException` (or `AiConfigurationException` / `BudgetExceededException`) for permanent failures;
+  any other exception is retried with exponential backoff up to `max_attempts`.
+- AI calls go through `AiTextService.generate(AiRequest)` only: it checks the budget, records `api_usage`, parses
+  and Bean-Validates the JSON into a record. Never call a provider directly.
+- Every AI operation needs: an operation name (e.g. `topic.generate`), a prompt template row added by Flyway
+  migration (new revision = new row with `version + 1`, flip `active`), a strict JSON schema (all properties
+  `required`, `additionalProperties: false`), and a canned `src/main/resources/fake-ai/<operation>.json`.
+- Default provider is `fake` (offline, free); tests always use it. Real OpenAI needs `AI_TEXT_PROVIDER=openai`,
+  `OPENAI_API_KEY`, `OPENAI_MODEL` and both token prices — the app refuses to start without them.
 
 ## Rules
 
