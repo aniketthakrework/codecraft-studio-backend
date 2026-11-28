@@ -68,6 +68,8 @@ public class WorkflowJob extends BaseEntity {
   @Column(name = "run_after", nullable = false)
   private Instant runAfter;
 
+  // locked_by, locked_at, started_at and the attempts increment are written by JobStore.claim (SQL);
+  // the entity only clears the lock when a job finishes.
   @Column(name = "locked_by", length = 100)
   private String lockedBy;
 

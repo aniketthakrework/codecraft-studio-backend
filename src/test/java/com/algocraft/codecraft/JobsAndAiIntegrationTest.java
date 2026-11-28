@@ -1,6 +1,7 @@
 package com.algocraft.codecraft;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -12,7 +13,6 @@ import com.algocraft.codecraft.model.enums.JobStatus;
 import com.algocraft.codecraft.model.enums.JobType;
 import com.algocraft.codecraft.service.job.WorkflowJobService;
 import java.time.Duration;
-import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -90,13 +90,10 @@ class JobsAndAiIntegrationTest {
         .andExpect(jsonPath("$.content[0].type").value("AI_HEALTH_CHECK"));
   }
 
-  private JobResponse awaitTerminal(UUID id) throws InterruptedException {
-    Instant deadline = Instant.now().plus(Duration.ofSeconds(20));
-    JobResponse job = jobs.get(id);
-    while (!job.status().isTerminal() && Instant.now().isBefore(deadline)) {
-      Thread.sleep(100);
-      job = jobs.get(id);
-    }
-    return job;
+  private JobResponse awaitTerminal(UUID id) {
+    return await()
+        .atMost(Duration.ofSeconds(20))
+        .pollInterval(Duration.ofMillis(100))
+        .until(() -> jobs.get(id), job -> job.status().isTerminal());
   }
 }

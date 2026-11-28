@@ -19,11 +19,12 @@ spring:
   flyway:
     enabled: true
     locations: classpath:db/migration
+  web:
+    error:
+      include-stacktrace: never
 
 server:
   port: 8080
-  error:
-    include-stacktrace: never
 
 management:
   endpoints:

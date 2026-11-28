@@ -14,11 +14,14 @@ import com.algocraft.codecraft.exception.AiProviderException;
 import com.algocraft.codecraft.exception.BudgetExceededException;
 import com.algocraft.codecraft.service.ai.AiTextService.AiRequest;
 import jakarta.validation.Validation;
+import jakarta.validation.ValidatorFactory;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import java.math.BigDecimal;
 import java.util.Map;
 import java.util.UUID;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
@@ -31,17 +34,25 @@ class AiTextServiceTest {
   private final AiUsageService usage = mock(AiUsageService.class);
   private final RenderedPrompt prompt = new RenderedPrompt("topic.generate", 2, "sys", "user");
   private final UUID projectId = UUID.randomUUID();
+  private static ValidatorFactory validatorFactory;
   private AiTextService service;
+
+  @BeforeAll
+  static void createValidator() {
+    validatorFactory = Validation.buildDefaultValidatorFactory();
+  }
+
+  @AfterAll
+  static void closeValidator() {
+    validatorFactory.close();
+  }
 
   @BeforeEach
   void setUp() {
     when(provider.name()).thenReturn("openai");
     service =
         new AiTextService(
-            provider,
-            usage,
-            JsonMapper.builder().build(),
-            Validation.buildDefaultValidatorFactory().getValidator());
+            provider, usage, JsonMapper.builder().build(), validatorFactory.getValidator());
   }
 
   @Test

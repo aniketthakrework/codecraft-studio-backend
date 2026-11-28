@@ -86,6 +86,14 @@ public class ApiUsage extends BaseEntity {
     return model;
   }
 
+  public String getPromptName() {
+    return promptName;
+  }
+
+  public Integer getPromptVersion() {
+    return promptVersion;
+  }
+
   public long getInputUnits() {
     return inputUnits;
   }
