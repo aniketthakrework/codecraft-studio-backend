@@ -1,0 +1,51 @@
+# CLAUDE.md — CodeCraft Studio backend
+
+Local-first AI-assisted video production backend. Full product plan: `PLAN.md` (source of truth for scope and
+milestones).
+
+## Stack
+
+- Java 21 (compiled with `release 21`; local JDK may be newer), Spring Boot 4.1.x, Maven wrapper
+- PostgreSQL 17 via `docker-compose.yml`, Flyway migrations, Spring Data JPA (`ddl-auto=validate`)
+- springdoc-openapi 3.x → Swagger UI at `http://localhost:8080/swagger-ui.html`
+- Tests: JUnit 5, Mockito, `@WebMvcTest`, Testcontainers (skipped automatically without Docker)
+
+## Commands
+
+```
+.\mvnw.cmd test                 # unit + slice tests (integration tests need Docker)
+.\mvnw.cmd spring-boot:run      # needs PostgreSQL running
+docker compose up -d            # start PostgreSQL
+```
+
+## Package layout (`com.algocraft.codecraft`) — layered
+
+- `controller` — REST controllers only (thin; delegate to services)
+- `service` — business logic and transactions
+- `repository` — Spring Data JPA repositories
+- `model` — JPA entities (`BaseEntity`: UUID id, `@Version`, UTC `created_at`/`updated_at`)
+- `model.enums` — domain enums (`ProjectStatus`, `VideoFormat`, `AudienceLevel`, …)
+- `dto.request` / `dto.response` — API records; `PageResponse` is the pagination shape
+- `exception` — `ResourceNotFoundException` (404), `ConflictException` (409); `GlobalExceptionHandler` returns RFC 9457
+  `ProblemDetail`
+- `config` — `CodecraftProperties` (`codecraft.*`), CORS, OpenAPI, workspace initializer
+- New features (research, script, scene, ai, video, export, workflow) add classes to these layers.
+  When a layer grows large, group it with a nested feature package (e.g. `service.ai`, `model.script`).
+- Tests mirror the main package structure.
+
+## Conventions
+
+- Constructor injection; thin controllers; services are `@Transactional(readOnly = true)` with write methods overriding.
+- DTOs are records with Bean Validation; entities never leave the service layer.
+- Updates carry `version` for optimistic locking (`ConflictException.requireVersion`).
+- Business rules live on the entity (e.g. `VideoProject.assertDeletable`).
+- Schema changes only via new Flyway migration `V<n>__description.sql`; never edit an applied migration.
+- Spring Boot 4 / Spring Data 4 package moves: `PropertyReferenceException` → `org.springframework.data.core`;
+  `@WebMvcTest` → `org.springframework.boot.webmvc.test.autoconfigure`; use `@MockitoBean`.
+- Long-running work (AI generation, rendering) must return a job id — never block a request thread.
+
+## Rules
+
+- Never commit secrets; `.env` and `config/application-local.yml` are git-ignored.
+- Generated media goes in `WORKSPACE_PATH`, never in the source tree.
+- No cloud services or new runtimes without an explicit requirement.

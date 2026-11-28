@@ -1,0 +1,50 @@
+spring:
+  application:
+    name: codecraft-studio-backend
+  config:
+    # Optional local overrides (never committed). Values from .env should be exported or set in the IDE run config.
+    import: optional:file:./config/application-local.yml
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/codecraft}
+    username: ${DATABASE_USERNAME:codecraft}
+    password: ${DATABASE_PASSWORD:codecraft}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+server:
+  port: 8080
+  error:
+    include-stacktrace: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+codecraft:
+  workspace-path: ${WORKSPACE_PATH:${user.home}/codecraft-workspace}
+  cors:
+    allowed-origins:
+      - http://localhost:4200
+  video-defaults:
+    language: en
+    resolution-width: 1920
+    resolution-height: 1080
+    frame-rate: 30
+    target-duration-seconds: 540

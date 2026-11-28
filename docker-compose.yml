@@ -1,0 +1,24 @@
+name: codecraft-studio
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: codecraft-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: codecraft
+      POSTGRES_USER: ${DATABASE_USERNAME:-codecraft}
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:-codecraft}
+      TZ: UTC
+    ports:
+      - "5432:5432"
+    volumes:
+      - codecraft-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}" ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  codecraft-postgres-data:
