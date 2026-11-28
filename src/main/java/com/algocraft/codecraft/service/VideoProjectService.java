@@ -103,7 +103,12 @@ public class VideoProjectService {
   public void delete(UUID id) {
     VideoProject project = require(id);
     project.assertDeletable();
+    UUID topicId = project.getTopicId();
     projects.delete(project);
+    // Give the topic back to the idea pool unless another project still uses it.
+    if (topicId != null && !projects.existsByTopic_IdAndIdNot(topicId, id)) {
+      topics.findById(topicId).ifPresent(Topic::release);
+    }
   }
 
   private VideoProject require(UUID id) {

@@ -16,6 +16,8 @@ public interface VideoProjectRepository
 
   List<VideoProject> findTop5ByOrderByUpdatedAtDesc();
 
+  boolean existsByTopic_IdAndIdNot(UUID topicId, UUID projectId);
+
   interface StatusCount {
     ProjectStatus getStatus();
 

@@ -41,6 +41,9 @@ docker compose up -d            # start PostgreSQL
 ## Conventions
 
 - Constructor injection; thin controllers; services are `@Transactional(readOnly = true)` with write methods overriding.
+  Any method that writes — including one that only calls another service's write method, such as
+  `WorkflowJobService.enqueue` — needs its own `@Transactional`, otherwise the inner call joins the read-only
+  transaction and PostgreSQL rejects the insert.
 - DTOs are records with Bean Validation; entities never leave the service layer.
 - Updates carry `version` for optimistic locking (`ConflictException.requireVersion`).
 - Business rules live on the entity (e.g. `VideoProject.assertDeletable`).

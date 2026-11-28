@@ -5,14 +5,15 @@ See [PLAN.md](PLAN.md) for the full roadmap.
 
 ## Status
 
-Milestone 1 (Foundation) complete; Milestone 2 (AI content engine) in progress — background jobs and the AI
-provider layer are done.
+Milestone 1 (Foundation) complete; Milestone 2 (AI content engine) in progress — background jobs, the AI
+provider layer and topic ideas are done.
 
 | Area      | Endpoints                                                                                                    |
 |-----------|--------------------------------------------------------------------------------------------------------------|
 | Channels  | `POST/GET /api/v1/channels`, `GET/PUT /api/v1/channels/{id}`                                                 |
 | Projects  | `POST/GET /api/v1/projects` (filters: `status`, `channelId`, paging), `GET/PUT/DELETE /api/v1/projects/{id}` |
 | Dashboard | `GET /api/v1/dashboard` — counts by lifecycle bucket + 5 most recent projects                                |
+| Topics    | `POST /api/v1/topics/generate` (job; optional `Idempotency-Key` header), `GET /api/v1/topics` (filters: `category`, `difficulty`, `status`, `q`), `GET/POST /api/v1/topics[/{id}]`, `POST …/{id}/select[?channelId=]` (creates a project), `POST …/{id}/archive`, `POST …/{id}/restore` |
 | Jobs      | `GET /api/v1/jobs` (filters: `projectId`, `status`), `GET /api/v1/jobs/{id}`, `POST …/{id}/cancel`, `POST …/{id}/retry` |
 | AI        | `POST /api/v1/ai/health-check` (queues a test job), `GET /api/v1/ai/usage` (month spend vs budget)          |
 | Ops       | `GET /actuator/health`, Swagger UI at `/swagger-ui.html`                                                     |

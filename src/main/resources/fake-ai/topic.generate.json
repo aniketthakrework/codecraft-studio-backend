@@ -1,0 +1,88 @@
+{
+  "topics": [
+    {
+      "title": "How Java HashMap Works Internally",
+      "hook": "You call put() and get() every day — here is exactly what happens inside the table when you do.",
+      "rationale": "Understanding hashing, collisions and resizing explains HashMap's performance, its memory cost, and why broken equals/hashCode implementations cause bugs that are hard to find.",
+      "keyPoints": [
+        "hashCode(), the hash-spreading step and why the table capacity is a power of two",
+        "Bucket index calculation with (n - 1) & hash",
+        "Collisions: linked bins, and treeification once a bin holds 8 entries in a table of at least 64 buckets",
+        "Resizing at the 0.75 load factor and how entries split between old and new buckets",
+        "The equals/hashCode contract and why mutable keys break lookups"
+      ],
+      "category": "PROGRAMMING_FUNDAMENTALS",
+      "difficulty": "JUNIOR"
+    },
+    {
+      "title": "ConcurrentHashMap vs synchronizedMap Under Contention",
+      "hook": "Both are thread-safe — only one of them stays fast when sixteen threads hit it at once.",
+      "rationale": "Choosing the wrong concurrent map, or using check-then-act on the right one, causes throughput collapses and race conditions in real services.",
+      "keyPoints": [
+        "synchronizedMap: one lock around every operation",
+        "ConcurrentHashMap: CAS for empty bins and per-bin locking on writes",
+        "Lock-free reads and weakly consistent iterators",
+        "Atomic compound operations with compute, merge and putIfAbsent",
+        "Why size() is an estimate under concurrent updates"
+      ],
+      "category": "PROGRAMMING_FUNDAMENTALS",
+      "difficulty": "SENIOR"
+    },
+    {
+      "title": "The Transactional Outbox Pattern Explained",
+      "hook": "Saving to the database and publishing an event can't both be atomic — unless you stop trying to do both at once.",
+      "rationale": "The dual-write problem silently loses or duplicates events in event-driven systems; the outbox pattern is the standard, practical fix.",
+      "keyPoints": [
+        "The dual-write problem with a database and a message broker",
+        "Writing the event to an outbox table in the same transaction",
+        "Relaying events by polling or change data capture",
+        "At-least-once delivery and idempotent consumers",
+        "Ordering guarantees and cleaning up the outbox"
+      ],
+      "category": "SOFTWARE_ARCHITECTURE",
+      "difficulty": "SENIOR"
+    },
+    {
+      "title": "Optimistic vs Pessimistic Locking in Real Applications",
+      "hook": "Two users edit the same record — one of them is about to lose their work without anyone noticing.",
+      "rationale": "Lost updates are a common production bug; picking the right locking strategy depends on contention, and the choice shapes your API and UI.",
+      "keyPoints": [
+        "The lost update problem",
+        "Optimistic locking with a version column",
+        "Pessimistic locking with SELECT ... FOR UPDATE and the risk of deadlocks",
+        "Choosing between them based on contention",
+        "Surfacing conflicts to users: 409 responses and reload-and-retry"
+      ],
+      "category": "SOFTWARE_ARCHITECTURE",
+      "difficulty": "INTERMEDIATE"
+    },
+    {
+      "title": "Refactoring a God Class Step by Step",
+      "hook": "A 3,000-line class nobody dares to touch — here is how to take it apart without breaking production.",
+      "rationale": "Large legacy classes slow every change; safe, incremental refactoring is a core craftsmanship skill that most tutorials skip.",
+      "keyPoints": [
+        "Spotting the separate responsibilities hiding in one class",
+        "Writing characterization tests before changing anything",
+        "Extract Class and Move Method in small, verifiable steps",
+        "Introducing seams to break hard-wired dependencies",
+        "Knowing when to stop"
+      ],
+      "category": "SOFTWARE_CRAFTSMANSHIP",
+      "difficulty": "INTERMEDIATE"
+    },
+    {
+      "title": "Spring @Transactional: Proxies, Self-Invocation and Rollback Rules",
+      "hook": "Your @Transactional method didn't roll back — and Spring did exactly what it was designed to do.",
+      "rationale": "Most transaction bugs in Spring applications come from a few misunderstood rules; knowing them prevents partial writes and data corruption.",
+      "keyPoints": [
+        "How Spring applies @Transactional through proxies",
+        "Why calling a transactional method from the same class bypasses the proxy",
+        "Default rollback on unchecked exceptions only, and rollbackFor",
+        "Propagation: REQUIRED versus REQUIRES_NEW",
+        "readOnly transactions and what they actually change"
+      ],
+      "category": "MODERN_DEVELOPMENT",
+      "difficulty": "INTERMEDIATE"
+    }
+  ]
+}
