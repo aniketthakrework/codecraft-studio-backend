@@ -6,6 +6,7 @@ import static org.awaitility.Awaitility.await;
 import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -17,6 +18,8 @@ import com.algocraft.codecraft.dto.response.JobResponse;
 import com.algocraft.codecraft.model.enums.JobStatus;
 import com.algocraft.codecraft.service.job.WorkflowJobService;
 import com.algocraft.codecraft.service.render.FfmpegLocator;
+import com.algocraft.codecraft.service.voice.FakeVoiceGenerationProvider;
+import com.algocraft.codecraft.service.voice.SpeechRequest;
 import com.jayway.jsonpath.JsonPath;
 import java.time.Duration;
 import java.util.List;
@@ -28,6 +31,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -89,9 +93,33 @@ class RenderIntegrationTest {
     succeed(accepted(post(api + "/assets/generate")));
     mvc.perform(get(api + "/render")).andExpect(jsonPath("$.ready").value(true));
 
+    // Background music: audio only, with a license note.
+    mvc.perform(
+            multipart(api + "/music")
+                .file(new MockMultipartFile("file", "notes.txt", "text/plain", "not audio".getBytes())))
+        .andExpect(status().isBadRequest());
+    mvc.perform(
+            multipart(api + "/music")
+                .file(new MockMultipartFile("file", "fake.mp3", "audio/mpeg", "not audio either".getBytes())))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.detail").value(containsString("could not be read as audio")));
+    byte[] tune =
+        new FakeVoiceGenerationProvider(300)
+            .synthesize(new SpeechRequest("la la la la la la la la", null, null, null, null, null))
+            .audio();
+    mvc.perform(
+            multipart(api + "/music")
+                .file(new MockMultipartFile("file", "Calm Loop.wav", "audio/wav", tune))
+                .param("license", "Original composition")
+                .param("volume", "0.2"))
+        .andExpect(status().isCreated())
+        .andExpect(jsonPath("$.originalName").value("Calm Loop.wav"))
+        .andExpect(jsonPath("$.license").value("Original composition"))
+        .andExpect(jsonPath("$.volume").value(0.2));
+
     // Render.
     JobResponse rendered = succeed(accepted(post(api + "/render")));
-    assertThat(rendered.result()).containsEntry("scenes", 3).containsEntry("width", 320);
+    assertThat(rendered.result()).containsEntry("scenes", 3).containsEntry("width", 320).containsEntry("music", true);
 
     String render = getJson(api + "/render");
     assertThat((String) JsonPath.read(render, "$.projectStatus")).isEqualTo("VIDEO_REVIEW");
@@ -115,6 +143,42 @@ class RenderIntegrationTest {
         .andExpect(
             org.springframework.test.web.servlet.result.MockMvcResultMatchers.content()
                 .string(containsString("WEBVTT\n\n1\n00:00:00.")));
+
+    // Changing the music level makes the video out of date; changing it back does not.
+    mvc.perform(patch(api + "/music").contentType(MediaType.APPLICATION_JSON).content("{\"volume\":0.3}"))
+        .andExpect(status().isOk());
+    mvc.perform(get(api + "/render")).andExpect(jsonPath("$.video.stale").value(true));
+    mvc.perform(patch(api + "/music").contentType(MediaType.APPLICATION_JSON).content("{\"volume\":0.2}"))
+        .andExpect(status().isOk());
+    mvc.perform(get(api + "/render")).andExpect(jsonPath("$.video.stale").value(false));
+
+    // Thumbnail from a scene frame.
+    String thumb = getJson(api + "/thumbnail");
+    assertThat((Object) JsonPath.read(thumb, "$.thumbnail")).isNull();
+    assertThat((List<?>) JsonPath.read(thumb, "$.candidates")).isNotEmpty();
+    assertThat((String) JsonPath.read(thumb, "$.candidates[0].kind")).isEqualTo("AI_DIAGRAM");
+    String made =
+        mvc.perform(
+                post(api + "/thumbnail")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"text\":\"HashMap, inside out\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.thumbnail.text").value("HashMap, inside out"))
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+    byte[] png =
+        mvc.perform(get((String) JsonPath.read(made, "$.thumbnail.url")))
+            .andExpect(status().isOk())
+            .andReturn()
+            .getResponse()
+            .getContentAsByteArray();
+    assertThat(javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(png)).getWidth()).isEqualTo(1280);
+    mvc.perform(
+            post(api + "/thumbnail")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"text\":\"x\",\"frameAssetId\":\"%s\"}".formatted(UUID.randomUUID())))
+        .andExpect(status().isBadRequest());
 
     // Approve the video.
     mvc.perform(post(api + "/approve"))

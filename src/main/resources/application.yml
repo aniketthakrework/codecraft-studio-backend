@@ -1,4 +1,8 @@
 spring:
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 52MB
   application:
     name: codecraft-studio-backend
   config:
@@ -109,6 +113,8 @@ codecraft:
     threads: ${RENDER_THREADS:2}
     scene-gap-ms: 400
     crossfade-seconds: 0.5
+    # Short fade through black between scenes; 0 = hard cuts
+    scene-fade-seconds: 0.2
     subtitle-track: true
     process-timeout: 30m
   script:

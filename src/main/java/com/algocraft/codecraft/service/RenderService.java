@@ -69,6 +69,7 @@ public class RenderService {
   private final WorkflowJobService jobs;
   private final WorkspaceStorage storage;
   private final FfmpegLocator ffmpeg;
+  private final MusicService music;
   private final RenderProperties properties;
   private final Clock clock;
 
@@ -83,6 +84,7 @@ public class RenderService {
       WorkflowJobService jobs,
       WorkspaceStorage storage,
       FfmpegLocator ffmpeg,
+      MusicService music,
       RenderProperties properties,
       Clock clock) {
     this.projects = projects;
@@ -95,6 +97,7 @@ public class RenderService {
     this.jobs = jobs;
     this.storage = storage;
     this.ffmpeg = ffmpeg;
+    this.music = music;
     this.properties = properties;
     this.clock = clock;
   }
@@ -148,7 +151,12 @@ public class RenderService {
         blocked,
         checks,
         new RenderResponse.Settings(
-            properties.width(), properties.height(), properties.fps(), properties.subtitleTrack()),
+            properties.width(),
+            properties.height(),
+            properties.fps(),
+            properties.subtitleTrack(),
+            properties.sceneFadeSeconds()),
+        music.get(projectId).orElse(null),
         view);
   }
 
@@ -212,7 +220,7 @@ public class RenderService {
                                   : 0))
                   .toList()));
     }
-    return new RenderInput(ffmpegPath, inputs, currentFingerprint(projectId));
+    return new RenderInput(ffmpegPath, inputs, music.track(projectId).orElse(null), currentFingerprint(projectId));
   }
 
   /** Moves the finished MP4 into place, stores the subtitles, and puts the video in review. */
@@ -258,7 +266,11 @@ public class RenderService {
   public record SceneInput(
       int sequenceNumber, Path audio, long audioMs, List<WordTiming> words, List<FrameInput> frames) {}
 
-  public record RenderInput(Path ffmpeg, List<SceneInput> scenes, String fingerprint) {}
+  /**
+   * @param music background track, or null
+   */
+  public record RenderInput(
+      Path ffmpeg, List<SceneInput> scenes, MusicService.Track music, String fingerprint) {}
 
   /** Requirements in the order a person would fix them. */
   List<RenderResponse.Check> checklist(UUID projectId) {
@@ -327,13 +339,17 @@ public class RenderService {
   String currentFingerprint(UUID projectId) {
     StringBuilder source =
         new StringBuilder(
-            "%dx%d@%d|gap=%d|xf=%.2f|"
+            "%dx%d@%d|gap=%d|xf=%.2f|sf=%.2f|"
                 .formatted(
                     properties.width(),
                     properties.height(),
                     properties.fps(),
                     properties.sceneGapMs(),
-                    properties.crossfadeSeconds()));
+                    properties.crossfadeSeconds(),
+                    properties.sceneFadeSeconds()));
+    music
+        .track(projectId)
+        .ifPresent(t -> source.append("music=").append(t.storagePath()).append('@').append(t.volume()).append('|'));
     Map<UUID, Asset> audio = byScene(projectId, AssetType.NARRATION_AUDIO);
     Map<UUID, List<Asset>> frames =
         assets.findByProjectIdAndAssetTypeOrderByPartIndexAsc(projectId, AssetType.VISUAL_FRAME).stream()

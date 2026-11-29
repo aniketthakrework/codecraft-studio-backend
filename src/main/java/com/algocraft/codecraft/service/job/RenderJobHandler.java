@@ -86,21 +86,43 @@ public class RenderJobHandler implements JobHandler {
         offsetMs += sceneMs;
       }
 
-      context.progress(92, "Joining scenes and adding subtitles");
+      context.progress(90, "Joining scenes and adding subtitles");
       String srt = SubtitleBuilder.srt(words);
       Files.writeString(work.resolve("segments.txt"), list, StandardCharsets.UTF_8);
       Files.writeString(work.resolve("subtitles.srt"), srt, StandardCharsets.UTF_8);
-      runner.run(
-          input.ffmpeg(),
-          RenderCommands.concat(
-              properties,
-              "segments.txt",
-              properties.subtitleTrack() && !srt.isBlank() ? "subtitles.srt" : null,
-              "video.mp4"),
-          work,
-          "concat",
-          properties.processTimeout(),
-          context::isCancelRequested);
+      String subtitles = properties.subtitleTrack() && !srt.isBlank() ? "subtitles.srt" : null;
+      if (input.music() == null) {
+        runner.run(
+            input.ffmpeg(),
+            RenderCommands.concat(properties, "segments.txt", subtitles, "video.mp4"),
+            work,
+            "concat",
+            properties.processTimeout(),
+            context::isCancelRequested);
+      } else {
+        runner.run(
+            input.ffmpeg(),
+            RenderCommands.concat(properties, "segments.txt", null, "joined.mp4"),
+            work,
+            "concat",
+            properties.processTimeout(),
+            context::isCancelRequested);
+        context.progress(94, "Mixing background music");
+        runner.run(
+            input.ffmpeg(),
+            RenderCommands.mixMusic(
+                properties,
+                "joined.mp4",
+                input.music().file().toString(),
+                input.music().volume(),
+                offsetMs / 1000.0,
+                subtitles,
+                "video.mp4"),
+            work,
+            "music",
+            properties.processTimeout(),
+            context::isCancelRequested);
+      }
 
       context.progress(98, "Saving the video");
       render.saveRender(projectId, context.jobId(), work.resolve("video.mp4"), srt, offsetMs, n, input.fingerprint());
@@ -110,6 +132,7 @@ public class RenderJobHandler implements JobHandler {
       out.put("durationMs", offsetMs);
       out.put("width", properties.width());
       out.put("height", properties.height());
+      out.put("music", input.music() != null);
       return out;
     } catch (FfmpegRunner.Cancelled e) {
       return Map.of("cancelled", true);

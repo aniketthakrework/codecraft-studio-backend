@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 class RenderCommandsTest {
 
   static final RenderProperties PROPS =
-      new RenderProperties(null, 1920, 1080, 30, "veryfast", 20, "192k", 2, 400, 0.5, true, Duration.ofMinutes(5));
+      new RenderProperties(null, 1920, 1080, 30, "veryfast", 20, "192k", 2, 400, 0.5, 0.0, true, Duration.ofMinutes(5));
 
   @Test
   void crossfadeTimelineEndsExactlyAtTheSceneDuration() {
@@ -67,6 +67,32 @@ class RenderCommandsTest {
         .contains("[x1][f2]xfade=transition=fade:duration=0.500:offset=7.000[x2]")
         .contains("[3:a]");
     assertThat(args).containsSubsequence("-map", "[x2]");
+  }
+
+  @Test
+  void sceneFadesWrapTheFinalVideoLabel() {
+    var withFades =
+        new RenderProperties(null, 1920, 1080, 30, "veryfast", 20, "192k", 2, 400, 0.5, 0.2, true, Duration.ofMinutes(5));
+    List<String> args =
+        RenderCommands.segment(
+            withFades, List.of(new RenderCommands.FrameInput("f0.png", 0)), "a.wav", 10, "seg.mp4");
+    String graph = args.get(args.indexOf("-filter_complex") + 1);
+    assertThat(graph).contains("[f0]fade=t=in:st=0:d=0.200,fade=t=out:st=9.800:d=0.200[v]");
+    assertThat(args).containsSubsequence("-map", "[v]");
+  }
+
+  @Test
+  void musicIsLoopedFadedAndDuckedUnderTheNarration() {
+    List<String> args = RenderCommands.mixMusic(PROPS, "joined.mp4", "music.mp3", 0.15, 120, "subs.srt", "video.mp4");
+    String graph = args.get(args.indexOf("-filter_complex") + 1);
+    assertThat(args).containsSubsequence("-i", "joined.mp4", "-stream_loop", "-1", "-i", "music.mp3", "-i", "subs.srt");
+    assertThat(graph)
+        .contains("volume=0.150")
+        .contains("afade=t=out:st=117.000:d=3.000")
+        .contains("[bg][key]sidechaincompress")
+        .contains("amix=inputs=2:duration=first");
+    assertThat(args).containsSubsequence("-map", "0:v", "-map", "[a]", "-map", "2:s");
+    assertThat(args).containsSubsequence("-c:v", "copy", "-c:a", "aac");
   }
 
   @Test

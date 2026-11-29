@@ -115,6 +115,13 @@ public class Asset extends BaseEntity {
     return previous;
   }
 
+  /** Changes settings stored with the file (e.g. music volume) without replacing it. */
+  public void updateMetadata(Map<String, Object> changes) {
+    Map<String, Object> merged = new HashMap<>(generationMetadata);
+    merged.putAll(changes);
+    this.generationMetadata = merged;
+  }
+
   public UUID getProjectId() {
     return projectId;
   }

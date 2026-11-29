@@ -7,7 +7,7 @@ See [PLAN.md](PLAN.md) for the full roadmap.
 
 Milestones 1 (Foundation) and 2 (AI content engine) complete — background jobs, the AI provider layer, topic
 ideas, grounded research, script generation and scene planning. Milestone 3 (media generation) complete;
-Milestone 4 (rendering) in progress — the final MP4 with subtitles renders with FFmpeg.
+Milestone 4 (rendering) complete — MP4 with subtitles, scene fades, background music and thumbnail.
 
 | Area      | Endpoints                                                                                                    |
 |-----------|--------------------------------------------------------------------------------------------------------------|
@@ -21,6 +21,8 @@ Milestone 4 (rendering) in progress — the final MP4 with subtitles renders wit
 | Narration | `POST /api/v1/projects/{id}/voice/generate` (job; `{voiceProfileId?, sceneIds?, force?}` — by default only scenes without up-to-date audio), `GET …/voice`, `POST …/scenes/{sceneId}/voice` (job; one scene) |
 | Visuals   | `POST /api/v1/projects/{id}/assets/generate` (job; `{sceneIds?, force?}`), `GET …/visuals`, `POST …/scenes/{sceneId}/visual` (job; one scene) |
 | Render    | `POST /api/v1/projects/{id}/render` (job), `GET …/render` (alias `…/preview`: readiness checklist + current video), `POST …/approve` (approve the video) |
+| Music     | `POST /api/v1/projects/{id}/music` (multipart `file`, optional `license`, `volume`), `GET/PATCH/DELETE …/music` |
+| Thumbnail | `GET /api/v1/projects/{id}/thumbnail` (current + frames to feature), `POST …/thumbnail` (`{text, frameAssetId?}`) |
 | Voices    | `GET/POST /api/v1/voice-profiles`, `PUT/DELETE /api/v1/voice-profiles/{id}` |
 | Assets    | `GET /api/v1/assets/{id}/content` (streams the file; supports Range), `GET …/{id}/subtitles.vtt` (SRT as WebVTT) |
 | Jobs      | `GET /api/v1/jobs` (filters: `projectId`, `status`), `GET /api/v1/jobs/{id}`, `POST …/{id}/cancel`, `POST …/{id}/retry` |
@@ -118,8 +120,13 @@ cross-faded at their timings), then the segments are joined without re-encoding 
 timings is added as a subtitle track. Output: 1080p30 H.264/AAC MP4 under
 `WORKSPACE_PATH/projects/<projectId>/renders/` and the SRT under `subtitles/`. FFmpeg runs as a local process
 with `RENDER_THREADS` threads (default 2), a timeout, and is killed if the job is cancelled. The project moves to
-`RENDERING`, then `VIDEO_REVIEW`; approving moves it to `APPROVED`. A render is marked out of date when narration
-or visuals change.
+`RENDERING`, then `VIDEO_REVIEW`; approving moves it to `APPROVED`. Scenes fade through black
+(`codecraft.render.scene-fade-seconds`, 0 = hard cuts). If the project has background music (uploaded by you — only
+tracks you own or are licensed to use), it is looped, faded in/out and mixed under the narration with a sidechain
+compressor so it dips while the narrator speaks. A render is marked out of date when narration, visuals or the
+music change.
+
+The 1280×720 thumbnail is drawn locally from a headline and a featured scene frame.
 
 ## Prerequisites
 

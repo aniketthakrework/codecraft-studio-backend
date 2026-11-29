@@ -20,6 +20,7 @@ import org.springframework.validation.annotation.Validated;
  * @param threads FFmpeg threads per process, to keep the laptop responsive
  * @param sceneGapMs silence after each scene's narration
  * @param crossfadeSeconds fade between animation frames
+ * @param sceneFadeSeconds fade from/to black at the start and end of each scene (0 = hard cuts)
  * @param processTimeout upper bound for one FFmpeg run
  */
 @Validated
@@ -35,5 +36,6 @@ public record RenderProperties(
     @Min(1) @Max(16) int threads,
     @Min(0) @Max(5000) int sceneGapMs,
     @DecimalMin("0") @DecimalMax("2") double crossfadeSeconds,
+    @DecimalMin("0") @DecimalMax("1") double sceneFadeSeconds,
     boolean subtitleTrack,
     @NotNull Duration processTimeout) {}

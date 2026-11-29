@@ -54,6 +54,8 @@ docker compose up -d            # start PostgreSQL
 - Rendering: `service.render` (`FfmpegLocator`, `FfmpegRunner` — no shell, log file, timeout, kill on cancel;
   `RenderCommands` builds argument lists incl. the xfade timeline; `SubtitleBuilder` makes SRT), `service.RenderService`
   (checklist, fingerprint, saving MP4/SRT), `service.job.RenderJobHandler` (scratch folder per job, always removed)
+- Music and thumbnail: `service.MusicService` (upload validated with FFmpeg, volume/license in asset metadata),
+  `service.ThumbnailService` + `CardRenderer.thumbnail` (synchronous: well under a second)
 - New features (research, script, scene, ai, video, export, workflow) add classes to these layers.
   When a layer grows large, group it with a nested feature package (e.g. `service.ai`, `model.script`).
 - Tests mirror the main package structure.

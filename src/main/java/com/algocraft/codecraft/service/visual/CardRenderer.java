@@ -164,6 +164,80 @@ public class CardRenderer {
     return new Frame(png(img), 0, title, null);
   }
 
+  /**
+   * A 1280×720 YouTube thumbnail: big headline on the left, a scene frame fading in on the right,
+   * channel name at the bottom. Text is sized to fill at most three lines.
+   *
+   * @param background a frame PNG to feature, or null for a plain gradient
+   */
+  public byte[] thumbnail(String headline, String channelName, byte[] background) {
+    int w = 1280;
+    int h = 720;
+    BufferedImage img = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
+    Graphics2D g = graphics(img);
+    g.setPaint(new GradientPaint(0, 0, new Color(0x161b2e), w, h, BACKGROUND));
+    g.fillRect(0, 0, w, h);
+
+    if (background != null) {
+      try {
+        BufferedImage src = ImageIO.read(new ByteArrayInputStream(background));
+        if (src != null) {
+          // The whole frame, shown like a screenshot card on the right.
+          int bw = (int) (w * 0.58);
+          int bh = bw * src.getHeight() / src.getWidth();
+          int bx = w - bw - 36;
+          int by = (h - bh) / 2;
+          g.setColor(new Color(0, 0, 0, 120));
+          g.fill(new RoundRectangle2D.Double(bx + 10, by + 14, bw, bh, 24, 24));
+          g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+          g.setClip(new RoundRectangle2D.Double(bx, by, bw, bh, 24, 24));
+          g.drawImage(src, bx, by, bw, bh, null);
+          g.setClip(null);
+          g.setColor(PRIMARY);
+          g.setStroke(new java.awt.BasicStroke(4f));
+          g.draw(new RoundRectangle2D.Double(bx, by, bw, bh, 24, 24));
+        }
+      } catch (IOException e) {
+        throw new UncheckedIOException(e);
+      }
+    }
+
+    int textWidth = (int) (w * 0.5);
+    List<String> lines = List.of();
+    int size = 120;
+    for (; size >= 56; size -= 4) {
+      g.setFont(new Font(sansFamily, Font.BOLD, size));
+      lines = wrap(g.getFontMetrics(), headline, textWidth, 3);
+      boolean fits =
+          lines.stream().allMatch(l -> g.getFontMetrics().stringWidth(l) <= textWidth)
+              && !lines.getLast().endsWith("…");
+      if (fits) {
+        break;
+      }
+    }
+    g.setFont(new Font(sansFamily, Font.BOLD, Math.max(size, 56)));
+    FontMetrics fm = g.getFontMetrics();
+    int lineH = (int) (fm.getHeight() * 0.95);
+    int y = (h - lineH * lines.size()) / 2 + fm.getAscent();
+    for (String line : lines) {
+      g.setColor(new Color(0, 0, 0, 140));
+      g.drawString(line, 64 + 4, y + 4);
+      g.setColor(TEXT);
+      g.drawString(line, 64, y);
+      y += lineH;
+    }
+    g.setColor(PRIMARY);
+    g.fillRoundRect(64, y - fm.getAscent() + 24, 160, 12, 12, 12);
+
+    if (channelName != null && !channelName.isBlank()) {
+      g.setFont(new Font(sansFamily, Font.BOLD, 30));
+      g.setColor(MUTED);
+      g.drawString(channelName, 64, h - 48);
+    }
+    g.dispose();
+    return png(img);
+  }
+
   /** Scales an image to cover 1920×1080 (centre crop) and re-encodes it as PNG. */
   public byte[] cover(byte[] image) {
     BufferedImage src;

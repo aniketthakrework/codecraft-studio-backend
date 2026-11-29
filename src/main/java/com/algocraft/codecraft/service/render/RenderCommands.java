@@ -106,6 +106,20 @@ public final class RenderCommands {
           .append("];");
       last = out;
     }
+    double sceneFade = Math.min(p.sceneFadeSeconds(), durationSeconds / 4);
+    if (sceneFade > 0) {
+      graph
+          .append('[')
+          .append(last)
+          .append("]fade=t=in:st=0:d=")
+          .append(num(sceneFade))
+          .append(",fade=t=out:st=")
+          .append(num(durationSeconds - sceneFade))
+          .append(":d=")
+          .append(num(sceneFade))
+          .append("[v];");
+      last = "v";
+    }
     graph
         .append('[')
         .append(frames.size())
@@ -145,6 +159,63 @@ public final class RenderCommands {
     }
     args.addAll(List.of("-c:v", "copy", "-c:a", "copy", "-movflags", "+faststart", outputFile));
     return args;
+  }
+
+  /**
+   * Adds looped background music under the narration of a joined video: the music fades in and
+   * out, and a sidechain compressor keyed on the narration lowers it while someone is speaking.
+   * Video is copied; audio is re-encoded.
+   *
+   * @param volume music level before ducking, 0–1
+   */
+  public static List<String> mixMusic(
+      RenderProperties p,
+      String videoFile,
+      String musicFile,
+      double volume,
+      double durationSeconds,
+      String subtitlesFile,
+      String outputFile) {
+    List<String> args = new ArrayList<>(base(p));
+    args.addAll(List.of("-i", videoFile, "-stream_loop", "-1", "-i", musicFile));
+    if (subtitlesFile != null) {
+      args.addAll(List.of("-i", subtitlesFile));
+    }
+    double fadeOut = Math.min(3, durationSeconds / 4);
+    String graph =
+        "[0:a]asplit=2[narr][key];"
+            + "[1:a]aresample=48000,aformat=channel_layouts=stereo,volume="
+            + num(volume)
+            + ",afade=t=in:st=0:d="
+            + num(Math.min(2, durationSeconds / 4))
+            + ",afade=t=out:st="
+            + num(durationSeconds - fadeOut)
+            + ":d="
+            + num(fadeOut)
+            + "[bg];"
+            + "[bg][key]sidechaincompress=threshold=0.03:ratio=6:attack=15:release=350[duck];"
+            + "[narr][duck]amix=inputs=2:duration=first:dropout_transition=0:normalize=0[a]";
+    args.addAll(List.of("-filter_complex", graph, "-map", "0:v", "-map", "[a]"));
+    if (subtitlesFile != null) {
+      args.addAll(List.of("-map", "2:s", "-c:s", "mov_text", "-metadata:s:s:0", "language=eng"));
+    }
+    args.addAll(
+        List.of(
+            "-t", num(durationSeconds),
+            "-c:v", "copy",
+            "-c:a", "aac",
+            "-b:a", p.audioBitrate(),
+            "-ar", "48000",
+            "-ac", "2",
+            "-movflags", "+faststart",
+            outputFile));
+    return args;
+  }
+
+  /** Decodes the first seconds of a file; fails when it is not readable audio. */
+  public static List<String> probeAudio(String file) {
+    return List.of(
+        "-hide_banner", "-nostdin", "-v", "error", "-i", file, "-vn", "-t", "3", "-f", "null", "-");
   }
 
   private static List<String> base(RenderProperties p) {

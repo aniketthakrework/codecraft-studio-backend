@@ -57,6 +57,18 @@ class VisualRenderingTest {
   }
 
   @Test
+  void drawsAThumbnailWithAndWithoutAFeaturedFrame() throws IOException {
+    byte[] frame = cards.codeCard("Buckets", "int i = hash & 15;", "java").png();
+    BufferedImage thumb = decode(cards.thumbnail("How HashMap really works", "Algo Craft by Aniket", frame));
+    assertThat(thumb.getWidth()).isEqualTo(1280);
+    assertThat(thumb.getHeight()).isEqualTo(720);
+    assertThat(decode(cards.thumbnail("A very long headline that needs to shrink to fit on three lines", null, null)).getWidth())
+        .isEqualTo(1280);
+    java.nio.file.Files.write(java.nio.file.Path.of("target", "visual-samples", "thumbnail.png"),
+        cards.thumbnail("How HashMap really works", "Algo Craft by Aniket", frame));
+  }
+
+  @Test
   void coversAnyImageOntoTheCanvas() throws IOException {
     byte[] art = new FakeImageGenerationProvider().generate("a key falling into a bucket").image();
     assertThat(decode(art).getWidth()).isEqualTo(1536);

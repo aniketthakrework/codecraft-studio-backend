@@ -26,7 +26,7 @@ import org.junit.jupiter.api.io.TempDir;
 class FfmpegRenderSmokeTest {
 
   static final RenderProperties SMALL =
-      new RenderProperties(null, 320, 180, 10, "ultrafast", 30, "64k", 2, 300, 0.3, true, Duration.ofMinutes(2));
+      new RenderProperties(null, 320, 180, 10, "ultrafast", 30, "64k", 2, 300, 0.3, 0.2, true, Duration.ofMinutes(2));
 
   @TempDir Path work;
 
@@ -68,6 +68,37 @@ class FfmpegRenderSmokeTest {
     assertThat(probe).contains("codec_type=video", "codec_type=audio", "codec_type=subtitle", "width=320");
     double duration = Double.parseDouble(probe.replaceAll("(?s).*format_duration=([0-9.]+).*", "$1"));
     assertThat(duration).isBetween(2 * seconds - 0.3, 2 * seconds + 0.3);
+  }
+
+  @Test
+  void mixesLoopedMusicUnderNarration() throws Exception {
+    Optional<Path> ffmpeg = new FfmpegLocator(SMALL).ffmpeg();
+    assumeThat(ffmpeg).as("FFmpeg installed").isPresent();
+    FfmpegRunner runner = new FfmpegRunner();
+    var voice = new FakeVoiceGenerationProvider(130).synthesize(
+        new SpeechRequest("one two three four five six seven eight", null, null, null, null, null));
+    var music = new FakeVoiceGenerationProvider(400).synthesize(
+        new SpeechRequest("la la la", null, null, null, null, null));
+    Files.write(work.resolve("v.wav"), voice.audio());
+    Files.write(work.resolve("m.wav"), music.audio());
+    Files.write(work.resolve("a.png"), new CardRenderer().titleCard("Scene", "One", null, null).png());
+    double seconds = (voice.durationMs() + SMALL.sceneGapMs()) / 1000.0;
+    runner.run(ffmpeg.get(),
+        RenderCommands.segment(SMALL, List.of(new RenderCommands.FrameInput("a.png", 0)), "v.wav", seconds, "s0.mp4"),
+        work, "s0", SMALL.processTimeout(), () -> false);
+    Files.writeString(work.resolve("list.txt"), "file 's0.mp4'\n");
+    runner.run(ffmpeg.get(), RenderCommands.concat(SMALL, "list.txt", null, "joined.mp4"),
+        work, "concat", SMALL.processTimeout(), () -> false);
+    // The music clip is shorter than the video, so it must loop.
+    assertThat(music.durationMs() / 1000.0).isLessThan(seconds);
+    runner.run(ffmpeg.get(),
+        RenderCommands.mixMusic(SMALL, "joined.mp4", "m.wav", 0.2, seconds, null, "out.mp4"),
+        work, "music", SMALL.processTimeout(), () -> false);
+
+    String probe = ffprobe(ffmpeg.get(), work.resolve("out.mp4"));
+    assertThat(probe).contains("codec_type=video", "codec_type=audio");
+    double duration = Double.parseDouble(probe.replaceAll("(?s).*format_duration=([0-9.]+).*", "$1"));
+    assertThat(duration).isBetween(seconds - 0.3, seconds + 0.3);
   }
 
   private static String ffprobe(Path ffmpeg, Path file) throws IOException, InterruptedException {

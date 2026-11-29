@@ -9,5 +9,9 @@ public enum AssetType {
   /** The rendered MP4 of the whole project (one current render). */
   VIDEO_RENDER,
   /** SRT subtitles matching the current render. */
-  SUBTITLES
+  SUBTITLES,
+  /** Background music uploaded for the project (licensed or original). */
+  MUSIC,
+  /** 1280×720 YouTube thumbnail. */
+  THUMBNAIL
 }
