@@ -56,6 +56,9 @@ docker compose up -d            # start PostgreSQL
   (checklist, fingerprint, saving MP4/SRT), `service.job.RenderJobHandler` (scratch folder per job, always removed)
 - Music and thumbnail: `service.MusicService` (upload validated with FFmpeg, volume/license in asset metadata),
   `service.ThumbnailService` + `CardRenderer.thumbnail` (synchronous: well under a second)
+- Publishing: `service.PublishingService` (metadata, chapters from scene timings, sources, full description),
+  `service.ExportService` + `service.job.ExportJobHandler` (package folder under `exports/`, removed on failure),
+  `service.job.MetadataJobHandler` (`publish.metadata`)
 - New features (research, script, scene, ai, video, export, workflow) add classes to these layers.
   When a layer grows large, group it with a nested feature package (e.g. `service.ai`, `model.script`).
 - Tests mirror the main package structure.

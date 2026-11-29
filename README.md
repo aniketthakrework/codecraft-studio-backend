@@ -7,7 +7,8 @@ See [PLAN.md](PLAN.md) for the full roadmap.
 
 Milestones 1 (Foundation) and 2 (AI content engine) complete — background jobs, the AI provider layer, topic
 ideas, grounded research, script generation and scene planning. Milestone 3 (media generation) complete;
-Milestone 4 (rendering) complete — MP4 with subtitles, scene fades, background music and thumbnail.
+Milestone 4 (rendering) and Milestone 5 (publishing preparation) complete — a topic goes all the way to an
+export package ready for manual YouTube upload.
 
 | Area      | Endpoints                                                                                                    |
 |-----------|--------------------------------------------------------------------------------------------------------------|
@@ -23,6 +24,7 @@ Milestone 4 (rendering) complete — MP4 with subtitles, scene fades, background
 | Render    | `POST /api/v1/projects/{id}/render` (job), `GET …/render` (alias `…/preview`: readiness checklist + current video), `POST …/approve` (approve the video) |
 | Music     | `POST /api/v1/projects/{id}/music` (multipart `file`, optional `license`, `volume`), `GET/PATCH/DELETE …/music` |
 | Thumbnail | `GET /api/v1/projects/{id}/thumbnail` (current + frames to feature), `POST …/thumbnail` (`{text, frameAssetId?}`) |
+| Publish   | `POST /api/v1/projects/{id}/metadata/generate` (job), `GET/PUT …/metadata` (title, description, tags, hashtags + chapters and the assembled description), `POST …/export` (job), `GET …/export` (checklist + latest package), `GET …/export/files/{name}` |
 | Voices    | `GET/POST /api/v1/voice-profiles`, `PUT/DELETE /api/v1/voice-profiles/{id}` |
 | Assets    | `GET /api/v1/assets/{id}/content` (streams the file; supports Range), `GET …/{id}/subtitles.vtt` (SRT as WebVTT) |
 | Jobs      | `GET /api/v1/jobs` (filters: `projectId`, `status`), `GET /api/v1/jobs/{id}`, `POST …/{id}/cancel`, `POST …/{id}/retry` |
@@ -127,6 +129,18 @@ compressor so it dips while the narrator speaks. A render is marked out of date 
 music change.
 
 The 1280×720 thumbnail is drawn locally from a headline and a featured scene frame.
+
+## Publishing
+
+The AI writes 3–5 title options, a short description, tags and hashtags (`publish.metadata`). The full description
+adds chapters computed from the real scene timings (one per script section, following YouTube's rules: first at
+0:00, at least 3, each ≥ 10 s), a Sources list from the pages behind verified facts, and the hashtags. Everything is
+editable; YouTube's limits are checked (title 100, description 5,000, tags 500 characters).
+
+Exporting (approved, current video + thumbnail + metadata) writes `WORKSPACE_PATH/exports/<slug>-<timestamp>/`:
+`final-video.mp4`, `thumbnail.png`, `subtitles.srt`, `title.txt`, `description.txt`, `tags.txt` (comma-separated)
+and `production-metadata.json` (script, video, scenes, voice, music license, chapters, sources, AI cost). The
+project becomes `EXPORTED` and is locked against further edits; exporting again is allowed.
 
 ## Prerequisites
 

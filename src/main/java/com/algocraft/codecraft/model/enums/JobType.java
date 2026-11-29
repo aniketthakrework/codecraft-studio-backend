@@ -17,5 +17,9 @@ public enum JobType {
   /** Renders scene visuals: code cards, AI-drawn SVG diagrams/animations, illustrations, placeholders. */
   VISUAL_GENERATION,
   /** Assembles narration and frames into the final MP4 with FFmpeg, plus SRT subtitles. */
-  VIDEO_RENDER
+  VIDEO_RENDER,
+  /** Writes YouTube titles, description, tags and hashtags with AI. */
+  METADATA_GENERATION,
+  /** Copies the video, thumbnail and subtitles and writes the metadata files into an export folder. */
+  EXPORT_PACKAGE
 }

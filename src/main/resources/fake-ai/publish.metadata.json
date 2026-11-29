@@ -1,0 +1,24 @@
+{
+  "titles": [
+    "How Java HashMap Works Internally (Buckets, Hashing, Resizing)",
+    "Java HashMap Internals Explained: From hashCode to Buckets",
+    "What Really Happens When You Call HashMap.put()",
+    "Java HashMap Deep Dive: Collisions, Trees and Load Factor"
+  ],
+  "description": "Ever wondered how a Java HashMap finds your key so fast? In this video we follow a single key into its bucket: how the hash code is spread, how the bucket index is computed with a bit mask, what happens when keys collide, why crowded buckets turn into balanced trees, and how the table doubles when it gets three-quarters full.\n\nIt is aimed at Java developers who use HashMap every day and want to understand it well enough to avoid the classic bugs: a missing hashCode override and mutable keys.",
+  "tags": [
+    "java hashmap internals",
+    "how hashmap works",
+    "java hashmap",
+    "hashmap put get",
+    "hashcode and equals",
+    "hashmap collision",
+    "hashmap treeify",
+    "hashmap load factor",
+    "hashmap resize",
+    "java collections",
+    "java interview",
+    "data structures java"
+  ],
+  "hashtags": ["#Java", "#HashMap", "#DataStructures"]
+}

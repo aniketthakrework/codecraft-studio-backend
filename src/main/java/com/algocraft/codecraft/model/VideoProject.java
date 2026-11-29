@@ -190,6 +190,15 @@ public class VideoProject extends BaseEntity {
     }
   }
 
+  /** An approved video was packaged for upload; exporting again is allowed. */
+  public void markExported() {
+    if (status != ProjectStatus.APPROVED && status != ProjectStatus.EXPORTED) {
+      throw new ConflictException(
+          "Only an approved video can be exported (current status: %s)".formatted(status));
+    }
+    status = ProjectStatus.EXPORTED;
+  }
+
   public void approveVideo() {
     if (status != ProjectStatus.VIDEO_REVIEW) {
       throw new ConflictException(

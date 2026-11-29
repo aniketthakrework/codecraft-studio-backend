@@ -13,6 +13,12 @@ public interface ApiUsageRepository extends JpaRepository<ApiUsage, UUID> {
   @Query("select coalesce(sum(u.estimatedCost), 0) from ApiUsage u where u.createdAt >= :since")
   BigDecimal totalCostSince(Instant since);
 
+  @Query("select coalesce(sum(u.estimatedCost), 0) from ApiUsage u where u.projectId = :projectId")
+  BigDecimal totalCostForProject(UUID projectId);
+
+  @Query("select distinct u.provider from ApiUsage u where u.projectId = :projectId order by u.provider")
+  List<String> providersForProject(UUID projectId);
+
   @Query(
       """
       select u.provider as provider, u.operation as operation, count(u) as calls,
