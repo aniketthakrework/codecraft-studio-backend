@@ -73,6 +73,19 @@ codecraft:
       output-price-per-million-usd: ${OPENAI_OUTPUT_PRICE_PER_MILLION:}
       max-output-tokens: 8000
       timeout: 120s
+  voice:
+    # fake = placeholder WAV tones (free, offline); elevenlabs = real narration
+    provider: ${VOICE_PROVIDER:fake}
+    elevenlabs:
+      api-key: ${ELEVENLABS_API_KEY:}
+      base-url: https://api.elevenlabs.io
+      # Used when the voice profile has no voice id (find ids in the ElevenLabs voice library)
+      default-voice-id: ${ELEVENLABS_VOICE_ID:}
+      model: ${ELEVENLABS_MODEL:eleven_multilingual_v2}
+      output-format: mp3_44100_128
+      # USD per 1,000 characters for your plan; required with elevenlabs
+      price-per-thousand-characters-usd: ${ELEVENLABS_PRICE_PER_1K_CHARS:}
+      timeout: 120s
   script:
     # Narration speed for word targets and duration estimates (PLAN: ~950–1,100 words per 8 minutes)
     words-per-minute: ${SCRIPT_WORDS_PER_MINUTE:130}

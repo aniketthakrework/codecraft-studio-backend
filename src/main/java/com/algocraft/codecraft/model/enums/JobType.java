@@ -11,5 +11,7 @@ public enum JobType {
   /** Writes a whole script, or rewrites one section, from the project's verified facts. */
   SCRIPT_GENERATION,
   /** Splits the approved script into scenes, or re-plans one scene's visuals. */
-  SCENE_GENERATION
+  SCENE_GENERATION,
+  /** Speaks scene narration with the voice provider and stores the audio files. */
+  NARRATION_GENERATION
 }

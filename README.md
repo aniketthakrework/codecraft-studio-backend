@@ -6,7 +6,8 @@ See [PLAN.md](PLAN.md) for the full roadmap.
 ## Status
 
 Milestones 1 (Foundation) and 2 (AI content engine) complete — background jobs, the AI provider layer, topic
-ideas, grounded research, script generation and scene planning. Next: Milestone 3 (media generation).
+ideas, grounded research, script generation and scene planning. Milestone 3 (media generation) in progress —
+scene narration is done.
 
 | Area      | Endpoints                                                                                                    |
 |-----------|--------------------------------------------------------------------------------------------------------------|
@@ -17,6 +18,9 @@ ideas, grounded research, script generation and scene planning. Next: Milestone 
 | Research  | `POST /api/v1/projects/{id}/research` (job), `GET …/research`, `POST …/research/sources`, `DELETE …/research/sources/{sourceId}`, `PATCH …/research/facts/{factId}` (verify/reject) |
 | Script    | `POST /api/v1/projects/{id}/script/generate` (job; optional body `{instructions}`), `POST …/script/regenerate` (job; `{sectionIndex?, instructions?}` — with `sectionIndex` only that section is rewritten), `GET …/script`, `PUT …/script` (edit, needs `version`), `POST …/script/approve` (`{version}`), `GET …/script/versions/{n}`, `POST …/script/versions/{n}/restore` |
 | Scenes    | `POST /api/v1/projects/{id}/scenes/generate` (job; plans all scenes from the approved script), `GET …/scenes`, `PUT …/scenes/{sceneId}` (edit, needs `version`), `PUT …/scenes/order` (`{sceneIds}`), `DELETE …/scenes/{sceneId}`, `POST …/scenes/{sceneId}/regenerate` (job; re-plans that scene's visual) |
+| Narration | `POST /api/v1/projects/{id}/voice/generate` (job; `{voiceProfileId?, sceneIds?, force?}` — by default only scenes without up-to-date audio), `GET …/voice`, `POST …/scenes/{sceneId}/voice` (job; one scene) |
+| Voices    | `GET/POST /api/v1/voice-profiles`, `PUT/DELETE /api/v1/voice-profiles/{id}` |
+| Assets    | `GET /api/v1/assets/{id}/content` (streams the file; supports Range) |
 | Jobs      | `GET /api/v1/jobs` (filters: `projectId`, `status`), `GET /api/v1/jobs/{id}`, `POST …/{id}/cancel`, `POST …/{id}/retry` |
 | AI        | `POST /api/v1/ai/health-check` (queues a test job), `GET /api/v1/ai/usage` (month spend vs budget)          |
 | Ops       | `GET /actuator/health`, Swagger UI at `/swagger-ui.html`                                                     |
@@ -67,6 +71,25 @@ narration word for word and choosing a visual type per scene: `PRESENTER`, `ANIM
 Scenes can be edited, reordered, deleted, and re-planned one at a time (the narration is kept). Durations are
 estimated from the narration until real audio exists. If the script gets a newer version, the scenes are flagged
 `stale` until you re-plan.
+
+## Narration
+
+Each scene's narration is spoken by the configured voice provider and saved under
+`WORKSPACE_PATH/projects/<projectId>/audio/`, with its real duration and per-word timings (for subtitles later).
+Audio is marked out of date when the scene's narration or the voice profile changes, and "Narrate" only
+regenerates those scenes. Regenerating replaces the file; re-planning or deleting scenes removes their files.
+
+By default `VOICE_PROVIDER=fake` writes placeholder WAV files (soft tones paced like speech) — free and offline.
+For real narration with ElevenLabs:
+
+```
+VOICE_PROVIDER=elevenlabs
+ELEVENLABS_API_KEY=...
+ELEVENLABS_VOICE_ID=<voice id from the ElevenLabs voice library>   # or set it on a voice profile
+ELEVENLABS_PRICE_PER_1K_CHARS=<USD per 1,000 characters on your plan>
+```
+
+Voice usage counts towards the same monthly budget as text generation.
 
 ## Prerequisites
 

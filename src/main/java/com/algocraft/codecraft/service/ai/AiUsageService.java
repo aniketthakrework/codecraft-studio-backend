@@ -38,7 +38,12 @@ public class AiUsageService {
 
   /** Throws when this month's spend has reached the limit. Free providers are never blocked. */
   public void assertWithinBudget(TextGenerationProvider target) {
-    if (target.isFree()) {
+    assertWithinBudget(target.isFree());
+  }
+
+  /** Same check for any provider (text, voice, images); {@code free} providers are never blocked. */
+  public void assertWithinBudget(boolean free) {
+    if (free) {
       return;
     }
     BigDecimal spentInr = toInr(usage.totalCostSince(startOfMonth()));
@@ -70,6 +75,31 @@ public class AiUsageService {
             completion.inputTokens(),
             completion.outputTokens(),
             completion.costUsd()));
+  }
+
+  /** Text-to-speech usage: input units are characters, output units are seconds of audio. */
+  @Transactional
+  public void recordSpeech(
+      UUID projectId,
+      UUID jobId,
+      String providerName,
+      String operation,
+      String model,
+      long characters,
+      long durationMs,
+      BigDecimal costUsd) {
+    usage.save(
+        new ApiUsage(
+            projectId,
+            jobId,
+            providerName,
+            operation,
+            model,
+            null,
+            null,
+            characters,
+            Math.round(durationMs / 1000.0),
+            costUsd));
   }
 
   public AiUsageResponse currentMonth() {

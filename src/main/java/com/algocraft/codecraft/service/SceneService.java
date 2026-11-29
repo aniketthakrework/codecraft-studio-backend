@@ -52,6 +52,7 @@ public class SceneService {
   private final WorkflowJobRepository jobRepository;
   private final WorkflowJobService jobs;
   private final ScriptProperties properties;
+  private final AssetService assets;
 
   public SceneService(
       VideoProjectRepository projects,
@@ -60,7 +61,8 @@ public class SceneService {
       ChannelRepository channels,
       WorkflowJobRepository jobRepository,
       WorkflowJobService jobs,
-      ScriptProperties properties) {
+      ScriptProperties properties,
+      AssetService assets) {
     this.projects = projects;
     this.scripts = scripts;
     this.scenes = scenes;
@@ -68,6 +70,7 @@ public class SceneService {
     this.jobRepository = jobRepository;
     this.jobs = jobs;
     this.properties = properties;
+    this.assets = assets;
   }
 
   // ---------------------------------------------------------------- API
@@ -178,6 +181,7 @@ public class SceneService {
   @Transactional
   public void delete(UUID projectId, UUID sceneId) {
     Scene scene = requireScene(projectId, sceneId);
+    assets.deleteForScenes(List.of(sceneId));
     scenes.delete(scene);
     scenes.flush();
     renumber(projectId);
@@ -205,6 +209,8 @@ public class SceneService {
       List<Scene> existing = scenes.findByProjectIdOrderBySequenceNumberAsc(projectId);
       return summary(existing);
     }
+    assets.deleteForScenes(
+        scenes.findByProjectIdOrderBySequenceNumberAsc(projectId).stream().map(Scene::getId).toList());
     scenes.deleteByProject(projectId);
     List<Scene> created = new ArrayList<>();
     int n = 1;
