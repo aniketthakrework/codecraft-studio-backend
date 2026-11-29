@@ -40,6 +40,9 @@ docker compose up -d            # start PostgreSQL
   plan → fetch → brief
 - Scripts: `model.Script` (one row per version; sections as JSON `ScriptSection` records), `service.ScriptService`
   (versions, edit/approve/restore rules), `service.job.ScriptJobHandler` (`script.generate` / `script.section`)
+- Scenes: `model.Scene` (planned from one script version; `Scene.Visual` groups the on-screen fields),
+  `service.SceneService` (plan only from an approved script, edit/reorder/delete), `service.job.SceneJobHandler`
+  (`scene.plan` for all scenes, `scene.visual` for one scene — narration is never changed by the AI)
 - New features (research, script, scene, ai, video, export, workflow) add classes to these layers.
   When a layer grows large, group it with a nested feature package (e.g. `service.ai`, `model.script`).
 - Tests mirror the main package structure.

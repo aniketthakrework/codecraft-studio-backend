@@ -9,5 +9,7 @@ public enum JobType {
   /** Chooses sources, downloads them, and writes a fact-checked research brief for a project. */
   RESEARCH_GENERATION,
   /** Writes a whole script, or rewrites one section, from the project's verified facts. */
-  SCRIPT_GENERATION
+  SCRIPT_GENERATION,
+  /** Splits the approved script into scenes, or re-plans one scene's visuals. */
+  SCENE_GENERATION
 }

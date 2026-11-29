@@ -5,8 +5,8 @@ See [PLAN.md](PLAN.md) for the full roadmap.
 
 ## Status
 
-Milestone 1 (Foundation) complete; Milestone 2 (AI content engine) in progress — background jobs, the AI
-provider layer, topic ideas, grounded research and script generation are done.
+Milestones 1 (Foundation) and 2 (AI content engine) complete — background jobs, the AI provider layer, topic
+ideas, grounded research, script generation and scene planning. Next: Milestone 3 (media generation).
 
 | Area      | Endpoints                                                                                                    |
 |-----------|--------------------------------------------------------------------------------------------------------------|
@@ -16,6 +16,7 @@ provider layer, topic ideas, grounded research and script generation are done.
 | Topics    | `POST /api/v1/topics/generate` (job; optional `Idempotency-Key` header), `GET /api/v1/topics` (filters: `category`, `difficulty`, `status`, `q`), `GET/POST /api/v1/topics[/{id}]`, `POST …/{id}/select[?channelId=]` (creates a project), `POST …/{id}/archive`, `POST …/{id}/restore` |
 | Research  | `POST /api/v1/projects/{id}/research` (job), `GET …/research`, `POST …/research/sources`, `DELETE …/research/sources/{sourceId}`, `PATCH …/research/facts/{factId}` (verify/reject) |
 | Script    | `POST /api/v1/projects/{id}/script/generate` (job; optional body `{instructions}`), `POST …/script/regenerate` (job; `{sectionIndex?, instructions?}` — with `sectionIndex` only that section is rewritten), `GET …/script`, `PUT …/script` (edit, needs `version`), `POST …/script/approve` (`{version}`), `GET …/script/versions/{n}`, `POST …/script/versions/{n}/restore` |
+| Scenes    | `POST /api/v1/projects/{id}/scenes/generate` (job; plans all scenes from the approved script), `GET …/scenes`, `PUT …/scenes/{sceneId}` (edit, needs `version`), `PUT …/scenes/order` (`{sceneIds}`), `DELETE …/scenes/{sceneId}`, `POST …/scenes/{sceneId}/regenerate` (job; re-plans that scene's visual) |
 | Jobs      | `GET /api/v1/jobs` (filters: `projectId`, `status`), `GET /api/v1/jobs/{id}`, `POST …/{id}/cancel`, `POST …/{id}/retry` |
 | AI        | `POST /api/v1/ai/health-check` (queues a test job), `GET /api/v1/ai/usage` (month spend vs budget)          |
 | Ops       | `GET /actuator/health`, Swagger UI at `/swagger-ui.html`                                                     |
@@ -57,6 +58,15 @@ approved scripts are never overwritten (only a hand-edited draft is saved in pla
 restored. Generating moves the project to `SCRIPT_GENERATING`, then `SCRIPT_REVIEW`; approving moves it to
 `SCRIPT_APPROVED`, and editing an approved script sends it back to review. Word targets use
 `SCRIPT_WORDS_PER_MINUTE` (default 130, so a 9-minute video targets ~1,170 words).
+
+## Scenes
+
+Once a script version is approved, a scene job splits it into scenes (about 15–60 seconds each), copying the
+narration word for word and choosing a visual type per scene: `PRESENTER`, `ANIMATION`, `DIAGRAM`, `CODE_DEMO`
+(with a code snippet), `IMAGE` or `VIDEO_CLIP`. Code and precise text are never given to image or video visuals.
+Scenes can be edited, reordered, deleted, and re-planned one at a time (the narration is kept). Durations are
+estimated from the narration until real audio exists. If the script gets a newer version, the scenes are flagged
+`stale` until you re-plan.
 
 ## Prerequisites
 

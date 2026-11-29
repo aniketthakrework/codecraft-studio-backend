@@ -1,0 +1,199 @@
+{
+  "scenes": [
+    {
+      "sectionIndex": 1,
+      "narration": "You call map dot put, hand it a key and a value, and it returns almost instantly. Then you call get, and out comes your value, whether the map holds ten entries or ten million. There is no search through a list. So how does Java find your key without looking? Today we open up HashMap and follow a single key all the way into its bucket.",
+      "title": "Cold open",
+      "visualType": "PRESENTER",
+      "visualPrompt": "Host on camera, medium shot, speaking directly to the viewer. Lower third: \"How HashMap really works\". A small code line map.put(key, value) fades in beside the host when put is mentioned, then map.get(key) when get is mentioned.",
+      "codeSnippet": null,
+      "codeLanguage": null,
+      "requiredAssets": [
+        "presenter clip: cold open"
+      ]
+    },
+    {
+      "sectionIndex": 2,
+      "narration": "HashMap is the workhorse of Java collections. It stores key and value pairs, it accepts one null key and any number of null values, and on average get and put take constant time. That speed comes with conditions, though, and knowing them is what separates code that flies from code that quietly crawls. In the next few minutes we will look at hash codes and how HashMap spreads them, how a hash becomes a bucket index, what happens when keys collide, why crowded buckets turn into trees, and how the map grows. Then we will walk through a real example and finish with the most common HashMap bug in production code.",
+      "title": "Roadmap",
+      "visualType": "DIAGRAM",
+      "visualPrompt": "A horizontal roadmap of six labelled stops that light up one by one as they are named: Hash codes, Bucket index, Collisions, Trees, Resizing, The equals/hashCode bug. A badge reading \"O(1) average\" sits above the first stop.",
+      "codeSnippet": null,
+      "codeLanguage": null,
+      "requiredAssets": [
+        "SVG diagram: roadmap with 6 stops"
+      ]
+    },
+    {
+      "sectionIndex": 3,
+      "narration": "Underneath, a HashMap is an array. Each slot in that array is called a bucket, and each bucket holds the entries whose keys land there. When you create a HashMap with the default constructor, you get sixteen buckets and a load factor of zero point seven five. Hold on to those two numbers, because together they decide when the map grows. The whole trick of HashMap is turning any key, a String, an Integer or your own class, into a position in this array, quickly, and the same way every time.",
+      "title": "An array of buckets",
+      "visualType": "DIAGRAM",
+      "visualPrompt": "A row of 16 empty boxes labelled 0 to 15 under the title \"table (capacity 16)\". A side panel shows \"load factor = 0.75\". When keys are mentioned, the words String, Integer and MyClass float in and point at different boxes.",
+      "codeSnippet": null,
+      "codeLanguage": null,
+      "requiredAssets": [
+        "SVG diagram: 16 buckets"
+      ]
+    },
+    {
+      "sectionIndex": 4,
+      "narration": "That position starts with the key's hashCode method, which returns a thirty-two bit integer. HashMap does not use it directly. First it mixes the number: it takes the top sixteen bits and XORs them into the bottom sixteen bits. In code, that is h, XOR, h shifted right by sixteen. Why bother? Because, as you are about to see, only the low bits choose the bucket. Without this step, two hash codes that differ only in their high bits would always collide. Spreading lets the high bits have a say, for the price of one shift and one XOR.",
+      "title": "Spreading the hash",
+      "visualType": "ANIMATION",
+      "visualPrompt": "A 32-bit binary number labelled hashCode() is split into a high half and a low half. The high 16 bits slide down and XOR into the low 16 bits, with the formula h ^ (h >>> 16) shown above. The low bits glow to stress that they choose the bucket.",
+      "codeSnippet": null,
+      "codeLanguage": null,
+      "requiredAssets": [
+        "SVG animation: 32-bit XOR spread"
+      ]
+    },
+    {
+      "sectionIndex": 5,
+      "narration": "Now the clever part. The bucket array's length is always a power of two: sixteen, thirty-two, sixty-four and so on. To pick a bucket, HashMap computes n minus one, AND the hash, where n is the table length. With sixteen buckets, n minus one is fifteen, which in binary is four ones. ANDing with it keeps just the lowest four bits of the hash, a number from zero to fifteen. It gives the same answer as taking a remainder, but a bitwise AND is far cheaper than a division. That is exactly why the table size must stay a power of two.",
+      "title": "Index = (n - 1) & hash",
+      "visualType": "ANIMATION",
+      "visualPrompt": "Table sizes 16, 32, 64 appear as powers of two. Then the spread hash in binary is ANDed with 1111 (n - 1 = 15); all but the lowest four bits fade out, leaving 0101 = 5, and an arrow drops into bucket 5. A small caption compares \"& 15\" with \"% 16\".",
+      "codeSnippet": null,
+      "codeLanguage": null,
+      "requiredAssets": [
+        "SVG animation: bit mask to bucket"
+      ]
+    },
+    {
+      "sectionIndex": 6,
+      "narration": "Sixteen buckets, but billions of possible hash codes, so sooner or later two keys land in the same bucket. That is a collision, and it is completely legal. The rule in Java runs one way: if two objects are equal, their hash codes must match. Two unequal objects, however, are allowed to share a hash code.",
+      "title": "Collisions are legal",
+      "visualType": "DIAGRAM",
+      "visualPrompt": "Two keys, \"apple\" and \"banana\", with arrows into the same bucket 5. A rule card reads: equal objects -> equal hash codes; equal hash codes do not imply equal objects.",
+      "codeSnippet": null,
+      "codeLanguage": null,
+      "requiredAssets": [
+        "SVG diagram: two keys, one bucket"
+      ]
+    },
+    {
+      "sectionIndex": 6,
+      "narration": "Distinct hash codes simply make hash tables faster. When keys collide, HashMap chains the entries together in a list inside that bucket. A lookup then walks the list, checking each entry's hash and calling equals until it finds a match. A few entries per bucket is fine. Hundreds would be a disaster.",
+      "title": "Walking a chain",
+      "visualType": "ANIMATION",
+      "visualPrompt": "Bucket 5 grows a linked list of three nodes. A lookup cursor visits each node, showing \"hash match?\" then \"equals()?\", and stops with a check mark on the matching node. Then the list stretches to a long tail that turns red.",
+      "codeSnippet": null,
+      "codeLanguage": null,
+      "requiredAssets": [
+        "SVG animation: linked list lookup"
+      ]
+    },
+    {
+      "sectionIndex": 7,
+      "narration": "Before Java eight, that disaster was real. If many keys collided, a lookup turned into scanning a long list, which is linear time. JEP one eighty changed that. Now, when a single bucket collects eight entries, HashMap converts the list into a balanced tree, so a lookup in a crowded bucket takes logarithmic time instead.",
+      "title": "From list to tree",
+      "visualType": "ANIMATION",
+      "visualPrompt": "A long red chain in one bucket. A label \"Java 8 - JEP 180\" appears, the chain reaches eight nodes, and it folds into a balanced tree. Complexity labels morph from O(n) to O(log n).",
+      "codeSnippet": null,
+      "codeLanguage": null,
+      "requiredAssets": [
+        "SVG animation: treeify"
+      ]
+    },
+    {
+      "sectionIndex": 7,
+      "narration": "There is a catch. If the whole table has fewer than sixty-four buckets, HashMap resizes the table instead of building a tree, because a small table usually just needs more room. And trees cost extra memory, so when a resize leaves a tree bucket with six entries or fewer, it turns back into a plain list.",
+      "title": "Treeify thresholds",
+      "visualType": "DIAGRAM",
+      "visualPrompt": "A small decision diagram: bucket reaches 8 entries -> table has at least 64 buckets? Yes -> tree; No -> resize the table. A second note: a tree with 6 or fewer entries after a resize -> back to a list.",
+      "codeSnippet": null,
+      "codeLanguage": null,
+      "requiredAssets": [
+        "SVG diagram: treeify decision"
+      ]
+    },
+    {
+      "sectionIndex": 8,
+      "narration": "Which brings us to resizing. The map keeps count of its entries. When that count passes capacity times load factor, sixteen times zero point seven five, which is twelve, the next insert, the thirteenth entry, triggers a resize to thirty-two buckets. Every entry needs a new home, and here powers of two pay off again. Doubling the table adds one more bit to the index mask, so each entry either stays at its old index or moves to its old index plus the old capacity. HashMap only has to check that one bit and split each bucket in two. No hash is recomputed from scratch.",
+      "title": "Doubling the table",
+      "visualType": "ANIMATION",
+      "visualPrompt": "A counter shows size 12 of threshold 12 (16 x 0.75). The 13th insert triggers the table to grow from 16 to 32 boxes. One extra mask bit lights up and each entry either stays at index i or jumps to i + 16, splitting each bucket in two.",
+      "codeSnippet": null,
+      "codeLanguage": null,
+      "requiredAssets": [
+        "SVG animation: resize 16 to 32"
+      ]
+    },
+    {
+      "sectionIndex": 9,
+      "narration": "Let us put it all together. Picture a HashMap from String to Integer that counts words. We call put with the key apple and the value one. Java calls apple's hashCode, spreads the result, and masks it with fifteen. Say the low four bits come out as five, so the entry goes into bucket five. Next we put banana. If banana's bits also say five, that is a collision, and banana is chained behind apple in the same bucket.",
+      "title": "put, step by step",
+      "visualType": "CODE_DEMO",
+      "visualPrompt": "The code appears line by line. As each put runs, a mini table on the right shows apple, then banana, landing in bucket 5, with banana chained behind apple.",
+      "codeSnippet": "Map<String, Integer> counts = new HashMap<>();\ncounts.put(\"apple\", 1);   // hashCode -> spread -> & 15 -> bucket 5\ncounts.put(\"banana\", 1);  // same bucket: chained after apple",
+      "codeLanguage": "java",
+      "requiredAssets": [
+        "code render: put example",
+        "SVG mini table"
+      ]
+    },
+    {
+      "sectionIndex": 9,
+      "narration": "Now we call get with apple. HashMap repeats exactly the same steps, lands on bucket five, compares the hash and then calls equals on each entry until apple matches, and returns one. Twelve entries in, everything fits. On the thirteenth, the table doubles to thirty-two buckets, and apple either stays in bucket five or moves to bucket twenty-one.",
+      "title": "get and the resize",
+      "visualType": "ANIMATION",
+      "visualPrompt": "counts.get(\"apple\") is highlighted; the same three steps replay, the cursor reaches bucket 5, compares hashes, calls equals and returns 1. Then a 13th entry is added: the table doubles to 32 and apple either stays in bucket 5 or moves to bucket 21.",
+      "codeSnippet": null,
+      "codeLanguage": null,
+      "requiredAssets": [
+        "SVG animation: get and resize"
+      ]
+    },
+    {
+      "sectionIndex": 10,
+      "narration": "Here is the bug that bites real projects. Suppose you write your own class to use as a key, override equals, but forget hashCode. Two equal objects now produce different hash codes, land in different buckets, and get returns null for a key that is clearly in the map. The fix is simple: whenever you override equals, override hashCode using the same fields.",
+      "title": "equals without hashCode",
+      "visualType": "CODE_DEMO",
+      "visualPrompt": "The class is shown with the missing hashCode called out by a red comment. Two equal points are drawn going to two different buckets, and the final get returns null in red.",
+      "codeSnippet": "final class Point {\n  final int x, y;\n  Point(int x, int y) { this.x = x; this.y = y; }\n  @Override public boolean equals(Object o) {\n    return o instanceof Point p && p.x == x && p.y == y;\n  }\n  // hashCode() is missing!\n}\nMap<Point, String> map = new HashMap<>();\nmap.put(new Point(1, 2), \"A\");\nmap.get(new Point(1, 2)); // null",
+      "codeLanguage": "java",
+      "requiredAssets": [
+        "code render: broken key"
+      ]
+    },
+    {
+      "sectionIndex": 10,
+      "narration": "The second trap is mutable keys. If you change a key's fields after putting it in the map, its hash changes, but the entry still sits in the old bucket, so you may never find it again. Use immutable keys such as String, Integer or Java records. And remember two more things. HashMap does not guarantee any iteration order, and the order can change as it grows. And HashMap is not synchronized, so do not share one between threads without proper locking.",
+      "title": "Safe keys",
+      "visualType": "CODE_DEMO",
+      "visualPrompt": "An immutable record key replaces the class and get now returns \"A\". Then three checklist items appear: use immutable keys, do not rely on iteration order, do not share a HashMap between threads without locking.",
+      "codeSnippet": "record Point(int x, int y) {}  // immutable; equals and hashCode generated\nMap<Point, String> map = new HashMap<>();\nmap.put(new Point(1, 2), \"A\");\nmap.get(new Point(1, 2)); // \"A\"",
+      "codeLanguage": "java",
+      "requiredAssets": [
+        "code render: record key",
+        "checklist overlay"
+      ]
+    },
+    {
+      "sectionIndex": 11,
+      "narration": "So here is what happens when you call put. Java spreads the key's hash, masks it with the table size minus one to pick a bucket, and chains the entries that collide, turning crowded buckets into trees. When the map passes three quarters full, it doubles and splits every bucket in two.",
+      "title": "Recap",
+      "visualType": "ANIMATION",
+      "visualPrompt": "A fast replay of the journey: hash spread, mask to bucket, chain, tree, table doubling, each icon appearing in sequence and settling into a row under the title \"What put() really does\".",
+      "codeSnippet": null,
+      "codeLanguage": null,
+      "requiredAssets": [
+        "SVG animation: recap strip"
+      ]
+    },
+    {
+      "sectionIndex": 11,
+      "narration": "That is why get and put are constant time on average, and why good hashCode and equals methods matter so much. If this helped you see HashMap differently, subscribe to Algo Craft by Aniket for more deep dives into how your favourite tools really work.",
+      "title": "Sign-off",
+      "visualType": "PRESENTER",
+      "visualPrompt": "Host on camera for the closing line with a subscribe card for Algo Craft by Aniket and an end screen.",
+      "codeSnippet": null,
+      "codeLanguage": null,
+      "requiredAssets": [
+        "presenter clip: outro",
+        "end screen"
+      ]
+    }
+  ]
+}

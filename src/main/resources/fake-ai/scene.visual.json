@@ -1,0 +1,10 @@
+{
+  "title": "Mask the hash, pick the bucket",
+  "visualType": "ANIMATION",
+  "visualPrompt": "Split screen: on the left, the spread hash in binary with its lowest four bits highlighted; on the right, 16 buckets. A mask 1111 slides under the hash, the other bits dim, the result 0101 lights up and a dot drops into bucket 5. The caption \"n - 1 = 15\" stays visible.",
+  "codeSnippet": null,
+  "codeLanguage": null,
+  "requiredAssets": [
+    "SVG animation: mask and bucket"
+  ]
+}
