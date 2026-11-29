@@ -6,8 +6,8 @@ See [PLAN.md](PLAN.md) for the full roadmap.
 ## Status
 
 Milestones 1 (Foundation) and 2 (AI content engine) complete — background jobs, the AI provider layer, topic
-ideas, grounded research, script generation and scene planning. Milestone 3 (media generation) in progress —
-scene narration and scene visuals are done.
+ideas, grounded research, script generation and scene planning. Milestone 3 (media generation) complete;
+Milestone 4 (rendering) in progress — the final MP4 with subtitles renders with FFmpeg.
 
 | Area      | Endpoints                                                                                                    |
 |-----------|--------------------------------------------------------------------------------------------------------------|
@@ -20,8 +20,9 @@ scene narration and scene visuals are done.
 | Scenes    | `POST /api/v1/projects/{id}/scenes/generate` (job; plans all scenes from the approved script), `GET …/scenes`, `PUT …/scenes/{sceneId}` (edit, needs `version`), `PUT …/scenes/order` (`{sceneIds}`), `DELETE …/scenes/{sceneId}`, `POST …/scenes/{sceneId}/regenerate` (job; re-plans that scene's visual) |
 | Narration | `POST /api/v1/projects/{id}/voice/generate` (job; `{voiceProfileId?, sceneIds?, force?}` — by default only scenes without up-to-date audio), `GET …/voice`, `POST …/scenes/{sceneId}/voice` (job; one scene) |
 | Visuals   | `POST /api/v1/projects/{id}/assets/generate` (job; `{sceneIds?, force?}`), `GET …/visuals`, `POST …/scenes/{sceneId}/visual` (job; one scene) |
+| Render    | `POST /api/v1/projects/{id}/render` (job), `GET …/render` (alias `…/preview`: readiness checklist + current video), `POST …/approve` (approve the video) |
 | Voices    | `GET/POST /api/v1/voice-profiles`, `PUT/DELETE /api/v1/voice-profiles/{id}` |
-| Assets    | `GET /api/v1/assets/{id}/content` (streams the file; supports Range) |
+| Assets    | `GET /api/v1/assets/{id}/content` (streams the file; supports Range), `GET …/{id}/subtitles.vtt` (SRT as WebVTT) |
 | Jobs      | `GET /api/v1/jobs` (filters: `projectId`, `status`), `GET /api/v1/jobs/{id}`, `POST …/{id}/cancel`, `POST …/{id}/retry` |
 | AI        | `POST /api/v1/ai/health-check` (queues a test job), `GET /api/v1/ai/usage` (month spend vs budget)          |
 | Ops       | `GET /actuator/health`, Swagger UI at `/swagger-ui.html`                                                     |
@@ -109,10 +110,23 @@ AI-written SVG is untrusted: it is parsed without DOCTYPEs, stripped of scripts,
 handlers and external references, and rendered with external resources disabled. Visuals go out of date when
 a scene's type, description, title or code changes.
 
+## Rendering
+
+When the script is approved and every scene has up-to-date narration and visuals, a render job builds the video
+with FFmpeg: each scene becomes a segment (its frames over its narration plus a short pause, animation frames
+cross-faded at their timings), then the segments are joined without re-encoding and an SRT built from the word
+timings is added as a subtitle track. Output: 1080p30 H.264/AAC MP4 under
+`WORKSPACE_PATH/projects/<projectId>/renders/` and the SRT under `subtitles/`. FFmpeg runs as a local process
+with `RENDER_THREADS` threads (default 2), a timeout, and is killed if the job is cancelled. The project moves to
+`RENDERING`, then `VIDEO_REVIEW`; approving moves it to `APPROVED`. A render is marked out of date when narration
+or visuals change.
+
 ## Prerequisites
 
 - JDK 21+ (Maven comes via the wrapper)
 - Docker Desktop (for PostgreSQL and integration tests)
+- FFmpeg for rendering (`winget install Gyan.FFmpeg`, or unzip a build to `%LOCALAPPDATA%\Programs\ffmpeg`); found on
+  PATH, in that folder, or via `FFMPEG_PATH`
 
 ## Run locally
 

@@ -96,6 +96,21 @@ codecraft:
       # USD per image at that size/quality; required with openai
       price-per-image-usd: ${OPENAI_IMAGE_PRICE_USD:}
       timeout: 180s
+  render:
+    # Blank = find ffmpeg on PATH or in %LOCALAPPDATA%\Programs\ffmpeg\bin
+    ffmpeg-path: ${FFMPEG_PATH:}
+    width: 1920
+    height: 1080
+    fps: 30
+    preset: veryfast
+    crf: 20
+    audio-bitrate: 192k
+    # Threads per FFmpeg process, so rendering leaves the laptop usable
+    threads: ${RENDER_THREADS:2}
+    scene-gap-ms: 400
+    crossfade-seconds: 0.5
+    subtitle-track: true
+    process-timeout: 30m
   script:
     # Narration speed for word targets and duration estimates (PLAN: ~950–1,100 words per 8 minutes)
     words-per-minute: ${SCRIPT_WORDS_PER_MINUTE:130}

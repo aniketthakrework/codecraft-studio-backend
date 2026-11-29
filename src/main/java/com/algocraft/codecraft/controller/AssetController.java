@@ -39,4 +39,10 @@ public class AssetController {
         .cacheControl(CacheControl.noCache())
         .body(new FileSystemResource(file.path()));
   }
+
+  /** Subtitles converted to WebVTT for the browser's video player. */
+  @GetMapping(value = "/{id}/subtitles.vtt", produces = "text/vtt;charset=UTF-8")
+  public ResponseEntity<String> webVtt(@PathVariable UUID id) {
+    return ResponseEntity.ok().cacheControl(CacheControl.noCache()).body(service.webVtt(id));
+  }
 }

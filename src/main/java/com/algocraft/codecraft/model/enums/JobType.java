@@ -15,5 +15,7 @@ public enum JobType {
   /** Speaks scene narration with the voice provider and stores the audio files. */
   NARRATION_GENERATION,
   /** Renders scene visuals: code cards, AI-drawn SVG diagrams/animations, illustrations, placeholders. */
-  VISUAL_GENERATION
+  VISUAL_GENERATION,
+  /** Assembles narration and frames into the final MP4 with FFmpeg, plus SRT subtitles. */
+  VIDEO_RENDER
 }

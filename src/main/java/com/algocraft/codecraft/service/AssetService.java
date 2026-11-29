@@ -1,9 +1,14 @@
 package com.algocraft.codecraft.service;
 
+import com.algocraft.codecraft.exception.BadRequestException;
 import com.algocraft.codecraft.exception.ResourceNotFoundException;
 import com.algocraft.codecraft.model.Asset;
+import com.algocraft.codecraft.model.enums.AssetType;
 import com.algocraft.codecraft.repository.AssetRepository;
 import com.algocraft.codecraft.service.media.WorkspaceStorage;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collection;
 import java.util.UUID;
@@ -46,6 +51,21 @@ public class AssetService {
     list.forEach(a -> storage.deleteAfterCommit(a.getStoragePath()));
     assets.deleteAll(list);
     assets.flush();
+  }
+
+  /** Subtitles as WebVTT, which browsers can show on a video element (they cannot read SRT). */
+  public String webVtt(UUID assetId) {
+    Asset asset =
+        assets.findById(assetId).orElseThrow(() -> new ResourceNotFoundException("Asset", assetId));
+    if (asset.getAssetType() != AssetType.SUBTITLES) {
+      throw new BadRequestException("Only subtitles can be converted to WebVTT");
+    }
+    try {
+      String srt = Files.readString(storage.resolve(asset.getStoragePath()), StandardCharsets.UTF_8);
+      return "WEBVTT\n\n" + srt.replaceAll("(\\d{2}:\\d{2}:\\d{2}),(\\d{3})", "$1.$2");
+    } catch (IOException e) {
+      throw new ResourceNotFoundException("File of asset", assetId);
+    }
   }
 
   public record StoredFile(Path path, String mimeType, String fileName) {}

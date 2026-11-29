@@ -51,6 +51,9 @@ docker compose up -d            # start PostgreSQL
 - Visuals: `service.visual` (`CardRenderer` Java2D code/title cards, `SvgSanitizer` + `SvgRasterizer` (Batik) for
   AI SVG, `ImageGenerationProvider` fake/OpenAI, `VisualStyleGuide` palette), `service.VisualService`,
   `service.job.VisualJobHandler`; frames are `VISUAL_FRAME` assets ordered by `part_index`
+- Rendering: `service.render` (`FfmpegLocator`, `FfmpegRunner` — no shell, log file, timeout, kill on cancel;
+  `RenderCommands` builds argument lists incl. the xfade timeline; `SubtitleBuilder` makes SRT), `service.RenderService`
+  (checklist, fingerprint, saving MP4/SRT), `service.job.RenderJobHandler` (scratch folder per job, always removed)
 - New features (research, script, scene, ai, video, export, workflow) add classes to these layers.
   When a layer grows large, group it with a nested feature package (e.g. `service.ai`, `model.script`).
 - Tests mirror the main package structure.
@@ -94,6 +97,8 @@ docker compose up -d            # start PostgreSQL
   (`recordSpeech`), `fake` by default; ElevenLabs needs `ELEVENLABS_API_KEY` and a price to start.
 - AI-written SVG always goes through `SvgSanitizer` before rendering (no DOCTYPE, scripts, embeds, handlers or
   external references). Never let an image model draw code, numbers or precise text (PLAN.md).
+- FFmpeg is called only through `FfmpegRunner` with argument lists (never a shell string). Tests that need it use
+  `assumeThat(ffmpeg).isPresent()` and render at a small size.
 - Default provider is `fake` (offline, free); tests always use it. Real OpenAI needs `AI_TEXT_PROVIDER=openai`,
   `OPENAI_API_KEY`, `OPENAI_MODEL` and both token prices — the app refuses to start without them.
 

@@ -111,7 +111,9 @@ public class VideoProject extends BaseEntity {
           ProjectStatus.SCRIPT_REVIEW,
           ProjectStatus.SCRIPT_APPROVED,
           ProjectStatus.REQUIRES_REVISION,
-          ProjectStatus.FAILED);
+          ProjectStatus.FAILED,
+          ProjectStatus.VIDEO_REVIEW,
+          ProjectStatus.APPROVED);
 
   public void startScript() {
     if (status == ProjectStatus.SCRIPT_GENERATING) {
@@ -149,9 +151,51 @@ public class VideoProject extends BaseEntity {
     if (status.isLocked()) {
       throw new ConflictException("Project in status %s can no longer be edited".formatted(status));
     }
-    if (status == ProjectStatus.SCRIPT_APPROVED) {
+    if (status == ProjectStatus.SCRIPT_APPROVED
+        || status == ProjectStatus.VIDEO_REVIEW
+        || status == ProjectStatus.APPROVED) {
       status = ProjectStatus.SCRIPT_REVIEW;
     }
+  }
+
+  /** A video can be rendered once the script is approved, and re-rendered after review. */
+  private static final Set<ProjectStatus> RENDERABLE =
+      EnumSet.of(
+          ProjectStatus.SCRIPT_APPROVED,
+          ProjectStatus.READY_TO_RENDER,
+          ProjectStatus.VIDEO_REVIEW,
+          ProjectStatus.APPROVED,
+          ProjectStatus.REQUIRES_REVISION,
+          ProjectStatus.FAILED);
+
+  public void startRender() {
+    if (status == ProjectStatus.RENDERING) {
+      throw new ConflictException("The video is already being rendered");
+    }
+    if (!RENDERABLE.contains(status)) {
+      throw new ConflictException(
+          "The video can only be rendered from %s (current status: %s)".formatted(RENDERABLE, status));
+    }
+    status = ProjectStatus.RENDERING;
+  }
+
+  public void completeRender() {
+    status = ProjectStatus.VIDEO_REVIEW;
+  }
+
+  /** A render failed or was cancelled: back to review if an earlier video exists. */
+  public void abandonRender(boolean hasVideo) {
+    if (status == ProjectStatus.RENDERING) {
+      status = hasVideo ? ProjectStatus.VIDEO_REVIEW : ProjectStatus.SCRIPT_APPROVED;
+    }
+  }
+
+  public void approveVideo() {
+    if (status != ProjectStatus.VIDEO_REVIEW) {
+      throw new ConflictException(
+          "Only a video in review can be approved (current status: %s)".formatted(status));
+    }
+    status = ProjectStatus.APPROVED;
   }
 
   /** A script job failed or was cancelled: return to the state the existing script implies. */

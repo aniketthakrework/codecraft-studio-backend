@@ -6,6 +6,7 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.Comparator;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -47,6 +48,45 @@ public class WorkspaceStorage {
     }
     onRollback(() -> deleteQuietly(relativePath));
     return content.length;
+  }
+
+  /**
+   * Moves a file produced elsewhere in the workspace (e.g. a render) to its final place. Large
+   * files never pass through memory. Returns the size in bytes.
+   */
+  public long moveIn(Path source, String relativePath) {
+    Path target = resolve(relativePath);
+    try {
+      Files.createDirectories(target.getParent());
+      Files.move(source, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+      onRollback(() -> deleteQuietly(relativePath));
+      return Files.size(target);
+    } catch (IOException e) {
+      throw new UncheckedIOException("Cannot move " + source + " to " + relativePath, e);
+    }
+  }
+
+  /** A fresh scratch folder inside the project's folder (same disk as the final files). */
+  public Path scratchDir(UUID projectId, String name) {
+    Path dir = resolve(projectPath(projectId, "renders", name));
+    try {
+      deleteTree(dir);
+      return Files.createDirectories(dir);
+    } catch (IOException e) {
+      throw new UncheckedIOException("Cannot create " + dir, e);
+    }
+  }
+
+  /** Removes a scratch folder and everything in it; never fails. */
+  public void deleteTree(Path dir) {
+    if (dir == null || !Files.exists(dir) || !dir.normalize().startsWith(root)) {
+      return;
+    }
+    try (var paths = Files.walk(dir)) {
+      paths.sorted(Comparator.reverseOrder()).forEach(p -> p.toFile().delete());
+    } catch (IOException e) {
+      log.warn("Could not clean up {}: {}", dir, e.getMessage());
+    }
   }
 
   /** Deletes the file once the current transaction commits (immediately without one). */
