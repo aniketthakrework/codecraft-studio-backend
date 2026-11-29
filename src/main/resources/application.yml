@@ -86,6 +86,16 @@ codecraft:
       # USD per 1,000 characters for your plan; required with elevenlabs
       price-per-thousand-characters-usd: ${ELEVENLABS_PRICE_PER_1K_CHARS:}
       timeout: 120s
+  images:
+    # fake = abstract placeholder art (free); openai = OpenAI Images (uses OPENAI_API_KEY)
+    provider: ${IMAGE_PROVIDER:fake}
+    openai:
+      model: ${OPENAI_IMAGE_MODEL:gpt-image-1}
+      size: 1536x1024
+      quality: ${OPENAI_IMAGE_QUALITY:medium}
+      # USD per image at that size/quality; required with openai
+      price-per-image-usd: ${OPENAI_IMAGE_PRICE_USD:}
+      timeout: 180s
   script:
     # Narration speed for word targets and duration estimates (PLAN: ~950–1,100 words per 8 minutes)
     words-per-minute: ${SCRIPT_WORDS_PER_MINUTE:130}

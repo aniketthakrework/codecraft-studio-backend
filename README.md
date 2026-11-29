@@ -7,7 +7,7 @@ See [PLAN.md](PLAN.md) for the full roadmap.
 
 Milestones 1 (Foundation) and 2 (AI content engine) complete — background jobs, the AI provider layer, topic
 ideas, grounded research, script generation and scene planning. Milestone 3 (media generation) in progress —
-scene narration is done.
+scene narration and scene visuals are done.
 
 | Area      | Endpoints                                                                                                    |
 |-----------|--------------------------------------------------------------------------------------------------------------|
@@ -19,6 +19,7 @@ scene narration is done.
 | Script    | `POST /api/v1/projects/{id}/script/generate` (job; optional body `{instructions}`), `POST …/script/regenerate` (job; `{sectionIndex?, instructions?}` — with `sectionIndex` only that section is rewritten), `GET …/script`, `PUT …/script` (edit, needs `version`), `POST …/script/approve` (`{version}`), `GET …/script/versions/{n}`, `POST …/script/versions/{n}/restore` |
 | Scenes    | `POST /api/v1/projects/{id}/scenes/generate` (job; plans all scenes from the approved script), `GET …/scenes`, `PUT …/scenes/{sceneId}` (edit, needs `version`), `PUT …/scenes/order` (`{sceneIds}`), `DELETE …/scenes/{sceneId}`, `POST …/scenes/{sceneId}/regenerate` (job; re-plans that scene's visual) |
 | Narration | `POST /api/v1/projects/{id}/voice/generate` (job; `{voiceProfileId?, sceneIds?, force?}` — by default only scenes without up-to-date audio), `GET …/voice`, `POST …/scenes/{sceneId}/voice` (job; one scene) |
+| Visuals   | `POST /api/v1/projects/{id}/assets/generate` (job; `{sceneIds?, force?}`), `GET …/visuals`, `POST …/scenes/{sceneId}/visual` (job; one scene) |
 | Voices    | `GET/POST /api/v1/voice-profiles`, `PUT/DELETE /api/v1/voice-profiles/{id}` |
 | Assets    | `GET /api/v1/assets/{id}/content` (streams the file; supports Range) |
 | Jobs      | `GET /api/v1/jobs` (filters: `projectId`, `status`), `GET /api/v1/jobs/{id}`, `POST …/{id}/cancel`, `POST …/{id}/retry` |
@@ -90,6 +91,23 @@ ELEVENLABS_PRICE_PER_1K_CHARS=<USD per 1,000 characters on your plan>
 ```
 
 Voice usage counts towards the same monthly budget as text generation.
+
+## Visuals
+
+Every scene gets 1920×1080 PNG frames under `WORKSPACE_PATH/projects/<projectId>/images/`, made according to
+its visual type:
+
+| Type | How it is made |
+|---|---|
+| Code demo | Syntax-highlighted code card drawn locally (Java2D) — free |
+| Diagram | The text AI writes SVG (`visual.diagram`), rendered with Apache Batik |
+| Animation | The text AI writes 2–4 SVG keyframes (`visual.animation`), each rendered; Milestone 4 cross-fades them |
+| Image | Image provider: `fake` abstract art by default, or `IMAGE_PROVIDER=openai` (OpenAI Images, needs `OPENAI_API_KEY` and `OPENAI_IMAGE_PRICE_USD`) |
+| Presenter / video clip | Title-card placeholder (presenter clips are optional in the plan) |
+
+AI-written SVG is untrusted: it is parsed without DOCTYPEs, stripped of scripts, embedded content, event
+handlers and external references, and rendered with external resources disabled. Visuals go out of date when
+a scene's type, description, title or code changes.
 
 ## Prerequisites
 

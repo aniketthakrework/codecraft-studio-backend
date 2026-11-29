@@ -102,6 +102,15 @@ public class AiUsageService {
             costUsd));
   }
 
+  /** Image generation usage: input units are prompt characters, output units are images. */
+  @Transactional
+  public void recordImage(
+      UUID projectId, UUID jobId, String providerName, String model, long promptChars, BigDecimal costUsd) {
+    usage.save(
+        new ApiUsage(
+            projectId, jobId, providerName, "visual.image", model, null, null, promptChars, 1, costUsd));
+  }
+
   public AiUsageResponse currentMonth() {
     YearMonth month = YearMonth.now(clock.withZone(ZoneId.systemDefault()));
     Instant since = startOfMonth();

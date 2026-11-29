@@ -32,6 +32,10 @@ public class Asset extends BaseEntity {
   @Column(name = "asset_type", nullable = false, length = 30)
   private AssetType assetType;
 
+  /** Position among several files of the same type for one scene (animation frames); 0 otherwise. */
+  @Column(name = "part_index", nullable = false)
+  private int partIndex;
+
   /** Path relative to the workspace root, with forward slashes. */
   @Column(name = "storage_path", nullable = false, length = 500)
   private String storagePath;
@@ -73,9 +77,14 @@ public class Asset extends BaseEntity {
   protected Asset() {}
 
   public Asset(UUID projectId, UUID sceneId, AssetType assetType) {
+    this(projectId, sceneId, assetType, 0);
+  }
+
+  public Asset(UUID projectId, UUID sceneId, AssetType assetType, int partIndex) {
     this.projectId = projectId;
     this.sceneId = sceneId;
     this.assetType = assetType;
+    this.partIndex = partIndex;
   }
 
   /** Points the asset at a newly generated file. Returns the previous path (to delete), if any. */
@@ -116,6 +125,10 @@ public class Asset extends BaseEntity {
 
   public AssetType getAssetType() {
     return assetType;
+  }
+
+  public int getPartIndex() {
+    return partIndex;
   }
 
   public String getStoragePath() {

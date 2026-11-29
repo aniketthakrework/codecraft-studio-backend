@@ -48,6 +48,9 @@ docker compose up -d            # start PostgreSQL
   `service.VoiceProfileService`, `service.job.NarrationJobHandler` (one scene at a time)
 - Media files: `service.media.WorkspaceStorage` (paths relative to `WORKSPACE_PATH`, atomic writes, deletes after
   commit, removes new files on rollback); `model.Asset` is one current file per scene and type
+- Visuals: `service.visual` (`CardRenderer` Java2D code/title cards, `SvgSanitizer` + `SvgRasterizer` (Batik) for
+  AI SVG, `ImageGenerationProvider` fake/OpenAI, `VisualStyleGuide` palette), `service.VisualService`,
+  `service.job.VisualJobHandler`; frames are `VISUAL_FRAME` assets ordered by `part_index`
 - New features (research, script, scene, ai, video, export, workflow) add classes to these layers.
   When a layer grows large, group it with a nested feature package (e.g. `service.ai`, `model.script`).
 - Tests mirror the main package structure.
@@ -89,6 +92,8 @@ docker compose up -d            # start PostgreSQL
   scenes, call `AssetService.deleteForScenes` (the database cascades rows but cannot delete files).
 - Voice providers follow the same rules as text: budget check (`AiUsageService.assertWithinBudget`), usage record
   (`recordSpeech`), `fake` by default; ElevenLabs needs `ELEVENLABS_API_KEY` and a price to start.
+- AI-written SVG always goes through `SvgSanitizer` before rendering (no DOCTYPE, scripts, embeds, handlers or
+  external references). Never let an image model draw code, numbers or precise text (PLAN.md).
 - Default provider is `fake` (offline, free); tests always use it. Real OpenAI needs `AI_TEXT_PROVIDER=openai`,
   `OPENAI_API_KEY`, `OPENAI_MODEL` and both token prices — the app refuses to start without them.
 

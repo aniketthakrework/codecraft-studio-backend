@@ -13,5 +13,7 @@ public enum JobType {
   /** Splits the approved script into scenes, or re-plans one scene's visuals. */
   SCENE_GENERATION,
   /** Speaks scene narration with the voice provider and stores the audio files. */
-  NARRATION_GENERATION
+  NARRATION_GENERATION,
+  /** Renders scene visuals: code cards, AI-drawn SVG diagrams/animations, illustrations, placeholders. */
+  VISUAL_GENERATION
 }

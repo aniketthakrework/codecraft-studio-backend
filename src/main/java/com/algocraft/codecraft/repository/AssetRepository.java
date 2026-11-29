@@ -15,4 +15,8 @@ public interface AssetRepository extends JpaRepository<Asset, UUID> {
   Optional<Asset> findBySceneIdAndAssetType(UUID sceneId, AssetType type);
 
   List<Asset> findBySceneIdIn(Collection<UUID> sceneIds);
+
+  List<Asset> findBySceneIdAndAssetTypeOrderByPartIndexAsc(UUID sceneId, AssetType type);
+
+  List<Asset> findByProjectIdAndAssetTypeOrderByPartIndexAsc(UUID projectId, AssetType type);
 }
