@@ -38,6 +38,8 @@ docker compose up -d            # start PostgreSQL
   (`HttpWebPageFetcher` with manual redirect checks and jsoup extraction, `FakeWebPageFetcher` from
   `fake-web/pages.json`); `service.ResearchService` owns sources/facts; `service.job.ResearchJobHandler` runs
   plan → fetch → brief
+- Scripts: `model.Script` (one row per version; sections as JSON `ScriptSection` records), `service.ScriptService`
+  (versions, edit/approve/restore rules), `service.job.ScriptJobHandler` (`script.generate` / `script.section`)
 - New features (research, script, scene, ai, video, export, workflow) add classes to these layers.
   When a layer grows large, group it with a nested feature package (e.g. `service.ai`, `model.script`).
 - Tests mirror the main package structure.
@@ -73,6 +75,8 @@ docker compose up -d            # start PostgreSQL
   queued job) — see `ResearchService.onJobFinished`.
 - Never let the AI cite what it was not given: grounded features pass fetched text with ids (`[S1]`) and map
   the returned refs back to stored sources; unknown refs become uncited "AI explanations".
+- Scripts are generated only from VERIFIED facts (given as `F1…Fn`); unknown fact refs are dropped. Never overwrite
+  AI output or an approved version — create a new `Script` version (only an EDITED draft changes in place).
 - Default provider is `fake` (offline, free); tests always use it. Real OpenAI needs `AI_TEXT_PROVIDER=openai`,
   `OPENAI_API_KEY`, `OPENAI_MODEL` and both token prices — the app refuses to start without them.
 

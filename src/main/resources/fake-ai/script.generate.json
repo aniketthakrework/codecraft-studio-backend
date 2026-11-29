@@ -1,0 +1,71 @@
+{
+  "title": "How Java HashMap Works Internally",
+  "sections": [
+    {
+      "kind": "HOOK",
+      "heading": "What really happens when you call put",
+      "narration": "You call map dot put, hand it a key and a value, and it returns almost instantly. Then you call get, and out comes your value, whether the map holds ten entries or ten million. There is no search through a list. So how does Java find your key without looking? Today we open up HashMap and follow a single key all the way into its bucket.",
+      "factRefs": []
+    },
+    {
+      "kind": "INTRODUCTION",
+      "heading": "What we will cover",
+      "narration": "HashMap is the workhorse of Java collections. It stores key and value pairs, it accepts one null key and any number of null values, and on average get and put take constant time. That speed comes with conditions, though, and knowing them is what separates code that flies from code that quietly crawls. In the next few minutes we will look at hash codes and how HashMap spreads them, how a hash becomes a bucket index, what happens when keys collide, why crowded buckets turn into trees, and how the map grows. Then we will walk through a real example and finish with the most common HashMap bug in production code.",
+      "factRefs": ["F2", "F4"]
+    },
+    {
+      "kind": "EXPLANATION",
+      "heading": "Buckets: an array with a plan",
+      "narration": "Underneath, a HashMap is an array. Each slot in that array is called a bucket, and each bucket holds the entries whose keys land there. When you create a HashMap with the default constructor, you get sixteen buckets and a load factor of zero point seven five. Hold on to those two numbers, because together they decide when the map grows. The whole trick of HashMap is turning any key, a String, an Integer or your own class, into a position in this array, quickly, and the same way every time.",
+      "factRefs": ["F1"]
+    },
+    {
+      "kind": "EXPLANATION",
+      "heading": "Spreading the hash",
+      "narration": "That position starts with the key's hashCode method, which returns a thirty-two bit integer. HashMap does not use it directly. First it mixes the number: it takes the top sixteen bits and XORs them into the bottom sixteen bits. In code, that is h, XOR, h shifted right by sixteen. Why bother? Because, as you are about to see, only the low bits choose the bucket. Without this step, two hash codes that differ only in their high bits would always collide. Spreading lets the high bits have a say, for the price of one shift and one XOR.",
+      "factRefs": ["F8"]
+    },
+    {
+      "kind": "EXPLANATION",
+      "heading": "From hash to bucket index",
+      "narration": "Now the clever part. The bucket array's length is always a power of two: sixteen, thirty-two, sixty-four and so on. To pick a bucket, HashMap computes n minus one, AND the hash, where n is the table length. With sixteen buckets, n minus one is fifteen, which in binary is four ones. ANDing with it keeps just the lowest four bits of the hash, a number from zero to fifteen. It gives the same answer as taking a remainder, but a bitwise AND is far cheaper than a division. That is exactly why the table size must stay a power of two.",
+      "factRefs": ["F9"]
+    },
+    {
+      "kind": "EXPLANATION",
+      "heading": "Collisions and linked bins",
+      "narration": "Sixteen buckets, but billions of possible hash codes, so sooner or later two keys land in the same bucket. That is a collision, and it is completely legal. The rule in Java runs one way: if two objects are equal, their hash codes must match. Two unequal objects, however, are allowed to share a hash code. Distinct hash codes simply make hash tables faster. When keys collide, HashMap chains the entries together in a list inside that bucket. A lookup then walks the list, checking each entry's hash and calling equals until it finds a match. A few entries per bucket is fine. Hundreds would be a disaster.",
+      "factRefs": ["F6", "F7", "F4"]
+    },
+    {
+      "kind": "EXPLANATION",
+      "heading": "When a bucket becomes a tree",
+      "narration": "Before Java eight, that disaster was real. If many keys collided, a lookup turned into scanning a long list, which is linear time. JEP one eighty changed that. Now, when a single bucket collects eight entries, HashMap converts the list into a balanced tree, so a lookup in a crowded bucket takes logarithmic time instead. There is a catch. If the whole table has fewer than sixty-four buckets, HashMap resizes the table instead of building a tree, because a small table usually just needs more room. And trees cost extra memory, so when a resize leaves a tree bucket with six entries or fewer, it turns back into a plain list.",
+      "factRefs": ["F13", "F10", "F11"]
+    },
+    {
+      "kind": "EXPLANATION",
+      "heading": "Load factor and resizing",
+      "narration": "Which brings us to resizing. The map keeps count of its entries. When that count passes capacity times load factor, sixteen times zero point seven five, which is twelve, the next insert, the thirteenth entry, triggers a resize to thirty-two buckets. Every entry needs a new home, and here powers of two pay off again. Doubling the table adds one more bit to the index mask, so each entry either stays at its old index or moves to its old index plus the old capacity. HashMap only has to check that one bit and split each bucket in two. No hash is recomputed from scratch.",
+      "factRefs": ["F5", "F12", "F1"]
+    },
+    {
+      "kind": "EXAMPLE",
+      "heading": "Walking through put and get",
+      "narration": "Let us put it all together. Picture a HashMap from String to Integer that counts words. We call put with the key apple and the value one. Java calls apple's hashCode, spreads the result, and masks it with fifteen. Say the low four bits come out as five, so the entry goes into bucket five. Next we put banana. If banana's bits also say five, that is a collision, and banana is chained behind apple in the same bucket. Now we call get with apple. HashMap repeats exactly the same steps, lands on bucket five, compares the hash and then calls equals on each entry until apple matches, and returns one. Twelve entries in, everything fits. On the thirteenth, the table doubles to thirty-two buckets, and apple either stays in bucket five or moves to bucket twenty-one.",
+      "factRefs": ["F9", "F5", "F12"]
+    },
+    {
+      "kind": "USE_CASE",
+      "heading": "The bugs that bite real projects",
+      "narration": "Here is the bug that bites real projects. Suppose you write your own class to use as a key, override equals, but forget hashCode. Two equal objects now produce different hash codes, land in different buckets, and get returns null for a key that is clearly in the map. The fix is simple: whenever you override equals, override hashCode using the same fields. The second trap is mutable keys. If you change a key's fields after putting it in the map, its hash changes, but the entry still sits in the old bucket, so you may never find it again. Use immutable keys such as String, Integer or Java records. And remember two more things. HashMap does not guarantee any iteration order, and the order can change as it grows. And HashMap is not synchronized, so do not share one between threads without proper locking.",
+      "factRefs": ["F6", "F14", "F3", "F2"]
+    },
+    {
+      "kind": "SUMMARY",
+      "heading": "Recap",
+      "narration": "So here is what happens when you call put. Java spreads the key's hash, masks it with the table size minus one to pick a bucket, and chains the entries that collide, turning crowded buckets into trees. When the map passes three quarters full, it doubles and splits every bucket in two. That is why get and put are constant time on average, and why good hashCode and equals methods matter so much. If this helped you see HashMap differently, subscribe to Algo Craft by Aniket for more deep dives into how your favourite tools really work.",
+      "factRefs": ["F8", "F9", "F10", "F5", "F4"]
+    }
+  ]
+}

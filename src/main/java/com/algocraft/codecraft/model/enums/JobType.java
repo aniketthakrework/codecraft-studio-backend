@@ -7,5 +7,7 @@ public enum JobType {
   /** Generates topic ideas with AI and stores the new (non-duplicate) ones. */
   TOPIC_GENERATION,
   /** Chooses sources, downloads them, and writes a fact-checked research brief for a project. */
-  RESEARCH_GENERATION
+  RESEARCH_GENERATION,
+  /** Writes a whole script, or rewrites one section, from the project's verified facts. */
+  SCRIPT_GENERATION
 }

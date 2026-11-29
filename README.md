@@ -6,7 +6,7 @@ See [PLAN.md](PLAN.md) for the full roadmap.
 ## Status
 
 Milestone 1 (Foundation) complete; Milestone 2 (AI content engine) in progress — background jobs, the AI
-provider layer, topic ideas and grounded research are done.
+provider layer, topic ideas, grounded research and script generation are done.
 
 | Area      | Endpoints                                                                                                    |
 |-----------|--------------------------------------------------------------------------------------------------------------|
@@ -15,6 +15,7 @@ provider layer, topic ideas and grounded research are done.
 | Dashboard | `GET /api/v1/dashboard` — counts by lifecycle bucket + 5 most recent projects                                |
 | Topics    | `POST /api/v1/topics/generate` (job; optional `Idempotency-Key` header), `GET /api/v1/topics` (filters: `category`, `difficulty`, `status`, `q`), `GET/POST /api/v1/topics[/{id}]`, `POST …/{id}/select[?channelId=]` (creates a project), `POST …/{id}/archive`, `POST …/{id}/restore` |
 | Research  | `POST /api/v1/projects/{id}/research` (job), `GET …/research`, `POST …/research/sources`, `DELETE …/research/sources/{sourceId}`, `PATCH …/research/facts/{factId}` (verify/reject) |
+| Script    | `POST /api/v1/projects/{id}/script/generate` (job; optional body `{instructions}`), `POST …/script/regenerate` (job; `{sectionIndex?, instructions?}` — with `sectionIndex` only that section is rewritten), `GET …/script`, `PUT …/script` (edit, needs `version`), `POST …/script/approve` (`{version}`), `GET …/script/versions/{n}`, `POST …/script/versions/{n}/restore` |
 | Jobs      | `GET /api/v1/jobs` (filters: `projectId`, `status`), `GET /api/v1/jobs/{id}`, `POST …/{id}/cancel`, `POST …/{id}/retry` |
 | AI        | `POST /api/v1/ai/health-check` (queues a test job), `GET /api/v1/ai/usage` (month spend vs budget)          |
 | Ops       | `GET /actuator/health`, Swagger UI at `/swagger-ui.html`                                                     |
@@ -47,6 +48,15 @@ text**, citing each fact's source. Facts stay *pending* until you verify or reje
 pending facts. With `AI_TEXT_PROVIDER=fake`, canned pages from `src/main/resources/fake-web/` are used
 (`RESEARCH_FETCHER=auto`), so everything works offline. Every call is recorded with
 token counts and estimated cost; once the month's spend reaches the budget, new AI jobs fail with a clear message.
+
+## Scripts
+
+A script is written **only from the facts you verified** in research: the AI receives them as `F1…Fn` and
+cites them per section; citations of anything else are dropped. Every change is a new version — AI output and
+approved scripts are never overwritten (only a hand-edited draft is saved in place), and any version can be
+restored. Generating moves the project to `SCRIPT_GENERATING`, then `SCRIPT_REVIEW`; approving moves it to
+`SCRIPT_APPROVED`, and editing an approved script sends it back to review. Word targets use
+`SCRIPT_WORDS_PER_MINUTE` (default 130, so a 9-minute video targets ~1,170 words).
 
 ## Prerequisites
 

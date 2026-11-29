@@ -73,6 +73,9 @@ codecraft:
       output-price-per-million-usd: ${OPENAI_OUTPUT_PRICE_PER_MILLION:}
       max-output-tokens: 8000
       timeout: 120s
+  script:
+    # Narration speed for word targets and duration estimates (PLAN: ~950–1,100 words per 8 minutes)
+    words-per-minute: ${SCRIPT_WORDS_PER_MINUTE:130}
   research:
     # auto = download real pages when AI_TEXT_PROVIDER=openai, canned pages with the fake provider
     fetcher: ${RESEARCH_FETCHER:auto}

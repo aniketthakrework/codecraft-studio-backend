@@ -1,0 +1,5 @@
+{
+  "heading": "Picking a bucket with a bit mask",
+  "narration": "Here is where powers of two come in. A HashMap's table always has a power-of-two length, like sixteen or thirty-two. To choose a bucket, HashMap takes the table length minus one and ANDs it with the spread hash. With sixteen buckets that mask is fifteen, four one-bits in binary, so the AND simply keeps the lowest four bits of the hash and gives a bucket number from zero to fifteen. It is the same result as a remainder, without the cost of a division. Keep this in mind, because it is also why resizing is so cheap, as we will see shortly.",
+  "factRefs": ["F9", "F99"]
+}

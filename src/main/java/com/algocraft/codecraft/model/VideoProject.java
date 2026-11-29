@@ -104,6 +104,63 @@ public class VideoProject extends BaseEntity {
     }
   }
 
+  /** A script can be (re)generated once research is done, including over an approved script. */
+  private static final Set<ProjectStatus> SCRIPTABLE =
+      EnumSet.of(
+          ProjectStatus.RESEARCH_READY,
+          ProjectStatus.SCRIPT_REVIEW,
+          ProjectStatus.SCRIPT_APPROVED,
+          ProjectStatus.REQUIRES_REVISION,
+          ProjectStatus.FAILED);
+
+  public void startScript() {
+    if (status == ProjectStatus.SCRIPT_GENERATING) {
+      throw new ConflictException("A script is already being generated for this project");
+    }
+    if (researchCompletedAt == null) {
+      throw new ConflictException("Run research for this project before generating a script");
+    }
+    if (!SCRIPTABLE.contains(status)) {
+      throw new ConflictException(
+          "A script can only be generated from %s (current status: %s)"
+              .formatted(SCRIPTABLE, status));
+    }
+    status = ProjectStatus.SCRIPT_GENERATING;
+  }
+
+  /** A new script version is ready for review. */
+  public void completeScript() {
+    status = ProjectStatus.SCRIPT_REVIEW;
+  }
+
+  public void approveScript() {
+    if (status != ProjectStatus.SCRIPT_REVIEW) {
+      throw new ConflictException(
+          "Only a script in review can be approved (current status: %s)".formatted(status));
+    }
+    status = ProjectStatus.SCRIPT_APPROVED;
+  }
+
+  /** Called before a person changes the script; an approved script goes back to review. */
+  public void reviseScript() {
+    if (status == ProjectStatus.SCRIPT_GENERATING) {
+      throw new ConflictException("Wait for script generation to finish before changing the script");
+    }
+    if (status.isLocked()) {
+      throw new ConflictException("Project in status %s can no longer be edited".formatted(status));
+    }
+    if (status == ProjectStatus.SCRIPT_APPROVED) {
+      status = ProjectStatus.SCRIPT_REVIEW;
+    }
+  }
+
+  /** A script job failed or was cancelled: return to the state the existing script implies. */
+  public void abandonScript(ProjectStatus fallback) {
+    if (status == ProjectStatus.SCRIPT_GENERATING) {
+      status = fallback;
+    }
+  }
+
   public VideoProject(
       Channel channel,
       Topic topic,
