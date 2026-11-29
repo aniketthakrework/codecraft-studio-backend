@@ -5,5 +5,7 @@ public enum JobType {
   /** Round-trip to the configured text provider to verify key, model and structured output. */
   AI_HEALTH_CHECK,
   /** Generates topic ideas with AI and stores the new (non-duplicate) ones. */
-  TOPIC_GENERATION
+  TOPIC_GENERATION,
+  /** Chooses sources, downloads them, and writes a fact-checked research brief for a project. */
+  RESEARCH_GENERATION
 }

@@ -1,0 +1,40 @@
+{
+  "sources": [
+    {
+      "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html",
+      "title": "HashMap (Java SE 21 & JDK 21)",
+      "sourceType": "OFFICIAL_DOCS",
+      "reason": "Official contract: capacity, load factor, null handling, ordering and performance guarantees."
+    },
+    {
+      "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Object.html",
+      "title": "Object (Java SE 21 & JDK 21)",
+      "sourceType": "OFFICIAL_DOCS",
+      "reason": "Defines the equals/hashCode contract that HashMap relies on."
+    },
+    {
+      "url": "https://github.com/openjdk/jdk/blob/master/src/java.base/share/classes/java/util/HashMap.java",
+      "title": "HashMap.java (OpenJDK source)",
+      "sourceType": "SOURCE_CODE",
+      "reason": "Shows hash spreading, bucket indexing, treeification thresholds and resizing."
+    },
+    {
+      "url": "https://docs.oracle.com/javase/tutorial/collections/implementations/map-overview.html",
+      "title": "Map Implementations (The Java Tutorials)",
+      "sourceType": "OFFICIAL_DOCS",
+      "reason": "Beginner-friendly overview of Map implementations."
+    },
+    {
+      "url": "https://openjdk.org/jeps/180",
+      "title": "JEP 180: Handle Frequent HashMap Collisions with Balanced Trees",
+      "sourceType": "SPECIFICATION",
+      "reason": "Explains why tree bins were introduced in Java 8."
+    },
+    {
+      "url": "https://www.example-tutorials.com/java-hashmap-internals",
+      "title": "Java HashMap internals explained",
+      "sourceType": "ARTICLE",
+      "reason": "Popular tutorial with diagrams."
+    }
+  ]
+}

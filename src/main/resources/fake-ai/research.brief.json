@@ -1,0 +1,102 @@
+{
+  "summary": "HashMap stores entries in an array of buckets and finds a key's bucket from its hash code, which is why get and put are constant time on average. The video should show how the hash is spread and masked into a bucket index, what happens when keys collide (linked bins that become balanced trees), and how the table doubles when it passes its load factor. It must also explain the equals/hashCode contract, because breaking it is the most common real-world HashMap bug.",
+  "facts": [
+    {
+      "claim": "A HashMap created with the no-argument constructor starts with capacity 16 and load factor 0.75.",
+      "explanation": "Out of the box you get 16 buckets, and the map grows once it is three-quarters full.",
+      "sourceRef": "S1",
+      "confidence": "HIGH"
+    },
+    {
+      "claim": "HashMap permits null values and one null key, and it is not synchronized.",
+      "explanation": "You can store null, but don't share a HashMap between threads without your own locking.",
+      "sourceRef": "S1",
+      "confidence": "HIGH"
+    },
+    {
+      "claim": "HashMap makes no guarantee about iteration order, and the order can change over time.",
+      "explanation": "Never rely on the order you see when looping over a HashMap.",
+      "sourceRef": "S1",
+      "confidence": "HIGH"
+    },
+    {
+      "claim": "get and put run in constant time on average, assuming the hash function spreads keys well across buckets.",
+      "explanation": "Speed depends on good hash codes; bad ones put many keys in the same bucket.",
+      "sourceRef": "S1",
+      "confidence": "HIGH"
+    },
+    {
+      "claim": "When the number of entries exceeds capacity × load factor, the table is rehashed into about twice as many buckets.",
+      "explanation": "With 16 buckets and 0.75, adding the 13th entry triggers a resize to 32 buckets.",
+      "sourceRef": "S1",
+      "confidence": "HIGH"
+    },
+    {
+      "claim": "If two objects are equal according to equals, their hashCode values must be the same.",
+      "explanation": "Equal keys must land in the same bucket, or HashMap will never find them.",
+      "sourceRef": "S2",
+      "confidence": "HIGH"
+    },
+    {
+      "claim": "Unequal objects may share a hash code; distinct hash codes only improve hash-table performance.",
+      "explanation": "Collisions are legal — they just make lookups slower.",
+      "sourceRef": "S2",
+      "confidence": "HIGH"
+    },
+    {
+      "claim": "HashMap spreads the key's hash code by XOR-ing its high 16 bits into the low 16 bits: h ^ (h >>> 16).",
+      "explanation": "This mixes high bits in, because only the low bits are used to pick a bucket.",
+      "sourceRef": "S3",
+      "confidence": "HIGH"
+    },
+    {
+      "claim": "The table length is always a power of two, and the bucket index is computed as (n - 1) & hash.",
+      "explanation": "Masking with n − 1 is a fast way of taking the remainder when n is a power of two.",
+      "sourceRef": "S3",
+      "confidence": "HIGH"
+    },
+    {
+      "claim": "A bin is converted to a tree when it reaches 8 entries (TREEIFY_THRESHOLD), but only if the table has at least 64 buckets (MIN_TREEIFY_CAPACITY); otherwise the table is resized instead.",
+      "explanation": "Small tables grow first; only crowded buckets in larger tables become trees.",
+      "sourceRef": "S3",
+      "confidence": "HIGH"
+    },
+    {
+      "claim": "During a resize a tree bin that shrinks to 6 entries or fewer (UNTREEIFY_THRESHOLD) is converted back to a list.",
+      "explanation": "Trees cost more memory, so small bins go back to simple lists.",
+      "sourceRef": "S3",
+      "confidence": "HIGH"
+    },
+    {
+      "claim": "When the table doubles, each entry either stays at its index or moves to index + oldCapacity.",
+      "explanation": "Thanks to powers of two, resizing never needs to recompute every hash from scratch.",
+      "sourceRef": "S3",
+      "confidence": "HIGH"
+    },
+    {
+      "claim": "Java 8 (JEP 180) introduced balanced-tree bins, improving worst-case lookups in a crowded bucket from O(n) to O(log n).",
+      "explanation": "Before Java 8 many colliding keys meant scanning a long list; now it is a tree search.",
+      "sourceRef": "S4",
+      "confidence": "HIGH"
+    },
+    {
+      "claim": "Changing a key's fields after inserting it can make its entry unreachable, because its hash no longer matches the bucket it was stored in.",
+      "explanation": "Use immutable keys such as String, Integer or records.",
+      "sourceRef": null,
+      "confidence": "HIGH"
+    }
+  ],
+  "outline": [
+    "Hook: what really happens when you call put()",
+    "What a HashMap is",
+    "Hash codes and the hash-spreading step",
+    "From hash to bucket index",
+    "Collisions and linked bins",
+    "Treeification (Java 8, JEP 180)",
+    "Load factor and resizing",
+    "Time complexity in practice",
+    "The equals/hashCode contract and mutable keys",
+    "Practical Java example",
+    "Summary"
+  ]
+}

@@ -6,7 +6,7 @@ See [PLAN.md](PLAN.md) for the full roadmap.
 ## Status
 
 Milestone 1 (Foundation) complete; Milestone 2 (AI content engine) in progress — background jobs, the AI
-provider layer and topic ideas are done.
+provider layer, topic ideas and grounded research are done.
 
 | Area      | Endpoints                                                                                                    |
 |-----------|--------------------------------------------------------------------------------------------------------------|
@@ -14,6 +14,7 @@ provider layer and topic ideas are done.
 | Projects  | `POST/GET /api/v1/projects` (filters: `status`, `channelId`, paging), `GET/PUT/DELETE /api/v1/projects/{id}` |
 | Dashboard | `GET /api/v1/dashboard` — counts by lifecycle bucket + 5 most recent projects                                |
 | Topics    | `POST /api/v1/topics/generate` (job; optional `Idempotency-Key` header), `GET /api/v1/topics` (filters: `category`, `difficulty`, `status`, `q`), `GET/POST /api/v1/topics[/{id}]`, `POST …/{id}/select[?channelId=]` (creates a project), `POST …/{id}/archive`, `POST …/{id}/restore` |
+| Research  | `POST /api/v1/projects/{id}/research` (job), `GET …/research`, `POST …/research/sources`, `DELETE …/research/sources/{sourceId}`, `PATCH …/research/facts/{factId}` (verify/reject) |
 | Jobs      | `GET /api/v1/jobs` (filters: `projectId`, `status`), `GET /api/v1/jobs/{id}`, `POST …/{id}/cancel`, `POST …/{id}/retry` |
 | AI        | `POST /api/v1/ai/health-check` (queues a test job), `GET /api/v1/ai/usage` (month spend vs budget)          |
 | Ops       | `GET /actuator/health`, Swagger UI at `/swagger-ui.html`                                                     |
@@ -34,7 +35,17 @@ OPENAI_OUTPUT_PRICE_PER_MILLION=<USD per 1M output tokens>
 AI_MONTHLY_BUDGET_INR=2000
 ```
 
-Then `POST /api/v1/ai/health-check` and poll the returned job to confirm the setup. Every call is recorded with
+The app reads `.env` from the project folder (same file Docker Compose uses), or set the variables in your run
+configuration. Then `POST /api/v1/ai/health-check` and poll the returned job to confirm the setup.
+
+## Grounded research
+
+A research run (1) asks the AI for authoritative pages on an allow-list (`codecraft.research.allowed-domains`:
+Oracle docs, OpenJDK, Spring, Angular, PostgreSQL, MDN, …), (2) downloads them (public hosts only, max 3
+redirects, readable text extracted with jsoup), and (3) has the AI write a brief **only from the downloaded
+text**, citing each fact's source. Facts stay *pending* until you verify or reject them; re-running replaces only
+pending facts. With `AI_TEXT_PROVIDER=fake`, canned pages from `src/main/resources/fake-web/` are used
+(`RESEARCH_FETCHER=auto`), so everything works offline. Every call is recorded with
 token counts and estimated cost; once the month's spend reaches the budget, new AI jobs fail with a clear message.
 
 ## Prerequisites

@@ -48,6 +48,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         "The resource was modified concurrently. Reload and retry.");
   }
 
+  @ExceptionHandler(BadRequestException.class)
+  ProblemDetail handleBadRequest(BadRequestException ex) {
+    return problem(HttpStatus.BAD_REQUEST, "Bad request", ex.getMessage());
+  }
+
   @ExceptionHandler(PropertyReferenceException.class)
   ProblemDetail handleBadSort(PropertyReferenceException ex) {
     return problem(HttpStatus.BAD_REQUEST, "Invalid sort property", ex.getMessage());

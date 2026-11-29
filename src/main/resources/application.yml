@@ -2,8 +2,11 @@ spring:
   application:
     name: codecraft-studio-backend
   config:
-    # Optional local overrides (never committed). Values from .env should be exported or set in the IDE run config.
-    import: optional:file:./config/application-local.yml
+    # Optional local files (never committed). .env is read as KEY=value properties (no quotes needed), so the
+    # same file serves Docker Compose and the app. Real environment variables still take precedence.
+    import:
+      - optional:file:./config/application-local.yml
+      - optional:file:./.env[.properties]
   datasource:
     url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/codecraft}
     username: ${DATABASE_USERNAME:codecraft}
@@ -70,3 +73,26 @@ codecraft:
       output-price-per-million-usd: ${OPENAI_OUTPUT_PRICE_PER_MILLION:}
       max-output-tokens: 8000
       timeout: 120s
+  research:
+    # auto = download real pages when AI_TEXT_PROVIDER=openai, canned pages with the fake provider
+    fetcher: ${RESEARCH_FETCHER:auto}
+    max-sources: 6
+    prompt-chars-per-source: 6000
+    stored-chars-per-source: 20000
+    max-page-bytes: 2000000
+    timeout: 15s
+    # Sites the AI may cite. Sources you add yourself can come from any public site.
+    allowed-domains:
+      - docs.oracle.com
+      - openjdk.org
+      - github.com
+      - raw.githubusercontent.com
+      - docs.spring.io
+      - spring.io
+      - angular.dev
+      - postgresql.org
+      - developer.mozilla.org
+      - docs.python.org
+      - kubernetes.io
+      - docs.docker.com
+      - martinfowler.com

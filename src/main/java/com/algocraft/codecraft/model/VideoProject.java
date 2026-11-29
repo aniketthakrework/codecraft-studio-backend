@@ -13,7 +13,14 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(name = "video_projects")
@@ -52,7 +59,50 @@ public class VideoProject extends BaseEntity {
   @Column(nullable = false, length = 30)
   private ProjectStatus status = ProjectStatus.DRAFT;
 
+  @Column(name = "research_summary", columnDefinition = "text")
+  private String researchSummary;
+
+  @JdbcTypeCode(SqlTypes.JSON)
+  @Column(name = "research_outline", nullable = false, columnDefinition = "jsonb")
+  private List<String> researchOutline = new ArrayList<>();
+
+  @Column(name = "research_completed_at")
+  private Instant researchCompletedAt;
+
+  /** Research can be (re)run before scripting starts, or after a revision request or failure. */
+  private static final Set<ProjectStatus> RESEARCHABLE =
+      EnumSet.of(
+          ProjectStatus.DRAFT,
+          ProjectStatus.RESEARCH_READY,
+          ProjectStatus.REQUIRES_REVISION,
+          ProjectStatus.FAILED);
+
   protected VideoProject() {}
+
+  public void startResearch() {
+    if (status == ProjectStatus.RESEARCHING) {
+      throw new ConflictException("Research is already running for this project");
+    }
+    if (!RESEARCHABLE.contains(status)) {
+      throw new ConflictException(
+          "Research can only be started from %s (current status: %s)".formatted(RESEARCHABLE, status));
+    }
+    status = ProjectStatus.RESEARCHING;
+  }
+
+  public void completeResearch(String summary, List<String> outline, Instant now) {
+    this.researchSummary = summary;
+    this.researchOutline = new ArrayList<>(outline);
+    this.researchCompletedAt = now;
+    this.status = ProjectStatus.RESEARCH_READY;
+  }
+
+  /** A research job failed or was cancelled: fall back to the last usable state. */
+  public void abandonResearch() {
+    if (status == ProjectStatus.RESEARCHING) {
+      status = researchCompletedAt != null ? ProjectStatus.RESEARCH_READY : ProjectStatus.DRAFT;
+    }
+  }
 
   public VideoProject(
       Channel channel,
@@ -105,6 +155,23 @@ public class VideoProject extends BaseEntity {
     this.language = language;
     this.audienceLevel = audienceLevel;
     this.visualStyle = visualStyle;
+  }
+
+  /** Lazy; only call inside a transaction. */
+  public Topic getTopic() {
+    return topic;
+  }
+
+  public String getResearchSummary() {
+    return researchSummary;
+  }
+
+  public List<String> getResearchOutline() {
+    return List.copyOf(researchOutline);
+  }
+
+  public Instant getResearchCompletedAt() {
+    return researchCompletedAt;
   }
 
   public Channel getChannel() {

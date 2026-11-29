@@ -14,6 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
@@ -27,11 +28,17 @@ public class WorkflowJobService {
   private final WorkflowJobRepository jobs;
   private final JobProperties properties;
   private final Clock clock;
+  private final ApplicationEventPublisher events;
 
-  public WorkflowJobService(WorkflowJobRepository jobs, JobProperties properties, Clock clock) {
+  public WorkflowJobService(
+      WorkflowJobRepository jobs,
+      JobProperties properties,
+      Clock clock,
+      ApplicationEventPublisher events) {
     this.jobs = jobs;
     this.properties = properties;
     this.clock = clock;
+    this.events = events;
   }
 
   /**
@@ -75,7 +82,9 @@ public class WorkflowJobService {
   public JobResponse cancel(UUID id) {
     WorkflowJob job = require(id);
     job.requestCancel(clock.instant());
-    return JobResponse.from(jobs.saveAndFlush(job));
+    WorkflowJob saved = jobs.saveAndFlush(job);
+    publishIfFinished(saved); // a queued job is cancelled immediately
+    return JobResponse.from(saved);
   }
 
   @Transactional
@@ -97,15 +106,22 @@ public class WorkflowJobService {
   public void complete(UUID id, Map<String, Object> result) {
     WorkflowJob job = require(id);
     job.succeed(result, clock.instant());
-    jobs.saveAndFlush(job);
+    publishIfFinished(jobs.saveAndFlush(job));
   }
 
   @Transactional
   public JobStatus fail(UUID id, String error, boolean retryable) {
     WorkflowJob job = require(id);
     job.fail(error, retryable, properties.retryBackoff(), clock.instant());
-    jobs.saveAndFlush(job);
+    publishIfFinished(jobs.saveAndFlush(job));
     return job.getStatus();
+  }
+
+  private void publishIfFinished(WorkflowJob job) {
+    if (job.getStatus().isTerminal()) {
+      events.publishEvent(
+          new JobFinishedEvent(job.getId(), job.getJobType(), job.getProjectId(), job.getStatus()));
+    }
   }
 
   private WorkflowJob require(UUID id) {

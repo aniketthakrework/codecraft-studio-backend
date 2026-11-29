@@ -34,6 +34,10 @@ docker compose up -d            # start PostgreSQL
   `JobHandler` implementations (one per `JobType`); `repository.JobStore` does SQL claiming (`SKIP LOCKED`)
 - `service.ai` — `AiTextService` (the only entry point for AI text), `TextGenerationProvider` (`OpenAi…`, `Fake…`),
   `PromptTemplateService` (`{{var}}` templates from `prompt_templates`), `AiUsageService` (usage + monthly budget)
+- `service.research` — `SourcePolicy` (AI allow-list + public-host check against SSRF), `WebPageFetcher`
+  (`HttpWebPageFetcher` with manual redirect checks and jsoup extraction, `FakeWebPageFetcher` from
+  `fake-web/pages.json`); `service.ResearchService` owns sources/facts; `service.job.ResearchJobHandler` runs
+  plan → fetch → brief
 - New features (research, script, scene, ai, video, export, workflow) add classes to these layers.
   When a layer grows large, group it with a nested feature package (e.g. `service.ai`, `model.script`).
 - Tests mirror the main package structure.
@@ -64,6 +68,11 @@ docker compose up -d            # start PostgreSQL
 - Every AI operation needs: an operation name (e.g. `topic.generate`), a prompt template row added by Flyway
   migration (new revision = new row with `version + 1`, flip `active`), a strict JSON schema (all properties
   `required`, `additionalProperties: false`), and a canned `src/main/resources/fake-ai/<operation>.json`.
+- State set when a job is requested (e.g. project → RESEARCHING) must be undone on failure/cancel: listen for
+  `JobFinishedEvent` (published by `WorkflowJobService` for every terminal transition, including cancelling a
+  queued job) — see `ResearchService.onJobFinished`.
+- Never let the AI cite what it was not given: grounded features pass fetched text with ids (`[S1]`) and map
+  the returned refs back to stored sources; unknown refs become uncited "AI explanations".
 - Default provider is `fake` (offline, free); tests always use it. Real OpenAI needs `AI_TEXT_PROVIDER=openai`,
   `OPENAI_API_KEY`, `OPENAI_MODEL` and both token prices — the app refuses to start without them.
 
